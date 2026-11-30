@@ -6,7 +6,7 @@ import { useEventoSelecionado } from "../componentes/PillEvento";
 import { buscarPaginaSdr } from "../lib/api";
 import { useAtualizacao } from "../lib/atualizacao";
 import { formatarNumero } from "../lib/formato";
-import { paraPeriodo } from "../lib/periodo";
+import { useFiltrosAtuais } from "../lib/periodo";
 import { useSomDeRanking } from "../lib/som";
 import { tocarArquivo } from "../lib/som-audio";
 import type { RespostaPaginaSdr } from "../lib/tipos-api";
@@ -22,6 +22,7 @@ interface EstadoSdr {
 }
 
 export function Sdr() {
+  const { granularidade, periodo } = useFiltrosAtuais();
   const evento = useEventoSelecionado();
   const [estado, setEstado] = useState<EstadoSdr>({
     dado: null,
@@ -36,9 +37,7 @@ export function Sdr() {
   const carregar = useCallback(async () => {
     setAtualizando(true);
     setEstado((atual) => ({ ...atual, carregando: true }));
-    // Filtro de data desabilitado nesta página (App.tsx): sempre o mês corrente, calculado a cada
-    // carga para virar sozinho no dia 1º; o período da URL (vindo de outra página) é ignorado.
-    await buscarPaginaSdr({ granularidade: "mes", periodo: paraPeriodo("mes", new Date()), evento })
+    await buscarPaginaSdr({ granularidade, periodo, evento })
       .then((dado) => setEstado({ dado, carregando: false, erro: null }))
       .catch((erro: unknown) =>
         setEstado((atual) => ({
@@ -52,7 +51,7 @@ export function Sdr() {
       );
     setAtualizadoEm(new Date());
     setAtualizando(false);
-  }, [evento]);
+  }, [granularidade, periodo, evento]);
 
   useEffect(() => {
     carregar();

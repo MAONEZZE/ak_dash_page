@@ -72,7 +72,7 @@ it("mostra só o card de ranking, com todos os SDRs e o total de inscritos do SE
   const ranking = await screen.findByRole("list", { name: "Ranking SDR" });
   expect(within(ranking).getAllByRole("listitem")).toHaveLength(3);
   expect(document.querySelector("[data-total-geral]")?.textContent).toBe("57 inscritos");
-  expect(buscarPaginaSdr).toHaveBeenCalledWith({ granularidade: "mes", periodo: mesCorrente(), evento: null });
+  expect(buscarPaginaSdr).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-11", evento: null });
 
   expect(screen.queryByRole("region", { name: "Inscrições Realizadas" })).toBeNull();
   expect(screen.queryByText(/Ritmo de inscrições/)).toBeNull();
@@ -80,10 +80,10 @@ it("mostra só o card de ranking, com todos os SDRs e o total de inscritos do SE
   expect(pagina.querySelectorAll("article")).toHaveLength(1);
 });
 
-it("ignora o período da URL: sempre pede o mês corrente", async () => {
-  renderizar("/sdr?granularidade=dia&periodo=2026-09-10");
+it("pede o ranking com o período do filtro da URL", async () => {
+  renderizar("/sdr?granularidade=mes&periodo=2026-09");
   await screen.findByRole("list", { name: "Ranking SDR" });
-  expect(buscarPaginaSdr).toHaveBeenCalledWith({ granularidade: "mes", periodo: mesCorrente(), evento: null });
+  expect(buscarPaginaSdr).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-09", evento: null });
 });
 
 it("o ranking usa a janela da meta (até a véspera do evento) e cai para o mês sem ela", async () => {
@@ -130,8 +130,3 @@ it("inscrição de um SDR sobe no refresh → toca o som de inscrito", async () 
   expect(tocarArquivo).toHaveBeenCalledTimes(1);
   expect(tocarArquivo).toHaveBeenCalledWith("inscrito");
 });
-
-function mesCorrente(): string {
-  const hoje = new Date();
-  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
-}
