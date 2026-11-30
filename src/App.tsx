@@ -451,7 +451,7 @@ export default function App() {
               </header>
 
               <main
-                className={`px-4 pb-28 pt-5 sm:px-6 md:min-h-0 md:flex-1 ${["/sdr", "/seller"].includes(location.pathname) ? "md:flex md:flex-col md:overflow-hidden" : "md:overflow-y-auto"} md:pb-6`}
+                className={`px-4 pb-28 pt-5 sm:px-6 md:min-h-0 md:flex-1 ${["/sdr", "/seller", "/funil-evento"].includes(location.pathname) ? "md:flex md:flex-col md:overflow-hidden" : "md:overflow-y-auto"} md:pb-6`}
               >
                 {/*
                  * Trocar um filtro que refaz a busca (período, mês, evento) remonta a

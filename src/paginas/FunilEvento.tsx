@@ -9,10 +9,7 @@ import { formatarTaxa, razao } from "../lib/funil";
 import { formatarDataHoraEvento, formatarNumero } from "../lib/formato";
 import { useEventoSelecionado } from "../componentes/PillEvento";
 import { useFiltrosAtuais } from "../lib/periodo";
-import type {
-  EtapasFunilEvento,
-  RespostaFunilEvento,
-} from "../lib/tipos-api";
+import type { EtapasFunilEvento, RespostaFunilEvento } from "../lib/tipos-api";
 
 const INTERVALO_AUTO_REFRESH_MS = 60_000;
 
@@ -22,28 +19,49 @@ const INTERVALO_AUTO_REFRESH_MS = 60_000;
  * 240px a 1280px). O teto em vw sai da largura útil ÷ ~3,6em ("100,0%") no
  * ponto mais estreito de cada grade: 2 colunas (360px), 3 colunas (640px) e
  * 6 cards (1280px). Depois aumentado 1,7× e reduzido 1,2× a pedido (mín., vw e teto).
- * 6 cards; no xl, 4,53vw × 5/6 = 3,78vw.
+ * 6 cards; no xl, 4,53vw × 5/6 = 3,78vw. O termo em vh (xl) encolhe o número em tela baixa,
+ * para a página caber sem rolagem.
  */
 const TAMANHO_VALOR_EVENTO =
-  "text-[clamp(40px,12.75vw,135px)] sm:text-[clamp(40px,7.5vw,135px)] xl:text-[clamp(40px,3.78vw,135px)]";
+  "text-[clamp(40px,12.75vw,135px)] sm:text-[clamp(40px,7.5vw,135px)] xl:text-[clamp(32px,min(3.78vw,6vh),135px)]";
 
 /**
  * A passagem usa o acumulado: quem está na etapa seguinte ou além ÷ quem está nesta etapa ou além.
  */
-function etapasEvento(f: EtapasFunilEvento): EtapaFunil[] {
-  const etapas: { rotulo: string; valor: number; texto?: string }[] = [
+function etapasEvento(
+  f: EtapasFunilEvento,
+  almocosPagos?: number,
+): EtapaFunil[] {
+  const etapas: {
+    rotulo: string;
+    valor: number;
+    texto?: string;
+    notaCanto?: string;
+  }[] = [
     { rotulo: "Inscritos", valor: f.inscritos, texto: "agendaram onboarding" },
-    { rotulo: "Onboarding Agendado", valor: f.onboarding_agendado, texto: "fizeram onboarding" },
-    { rotulo: "Onboarding Realizado", valor: f.onboarding_realizado, texto: "compareceram" },
+    {
+      rotulo: "Onboarding Agendado",
+      valor: f.onboarding_agendado,
+      texto: "fizeram onboarding",
+    },
+    {
+      rotulo: "Onboarding Realizado",
+      valor: f.onboarding_realizado,
+      texto: "compareceram",
+      ...(almocosPagos !== undefined && {
+        notaCanto: `almoços: ${formatarNumero(almocosPagos)}`,
+      }),
+    },
     { rotulo: "Comparecimento", valor: f.comparecimento, texto: "compraram" },
     { rotulo: "Vendas", valor: f.vendas },
   ];
   const acumulado = etapas.map((_, i) =>
     etapas.slice(i).reduce((soma, e) => soma + e.valor, 0),
   );
-  return etapas.map(({ rotulo, valor, texto }, i) => ({
+  return etapas.map(({ rotulo, valor, texto, notaCanto }, i) => ({
     rotulo,
     valor,
+    notaCanto,
     ...(texto && {
       passagem: { taxa: razao(acumulado[i + 1], acumulado[i]), texto },
     }),
@@ -129,8 +147,9 @@ export function FunilEvento() {
   const base = totalDoFunil(dado.funil);
   const conversao = base === 0 ? 0 : dado.funil.vendas / base;
 
+  // A partir de md a página cabe na tela: o funil fica com a altura que sobra abaixo dos cards.
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 md:h-full md:min-h-0 md:gap-4">
       <AvisoFontes avisos={dado.avisos} />
       {dado.evento ? (
         <>
@@ -142,7 +161,7 @@ export function FunilEvento() {
           </h2>
           <section
             aria-label="Cards do evento"
-            className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6"
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6 md:[&>article]:min-h-0"
           >
             <CardKpi
               valorCentral
@@ -152,7 +171,7 @@ export function FunilEvento() {
             />
             <CardKpi
               valorCentral
-              classeTamanhoValor={TAMANHO_VALOR_EVENTO} 
+              classeTamanhoValor={TAMANHO_VALOR_EVENTO}
               label="Aprovados"
               value={formatarNumero(dado.evento.aprovados)}
             />
@@ -186,12 +205,15 @@ export function FunilEvento() {
       ) : (
         <p className="text-xl text-muted">Nenhuma imersão encontrada</p>
       )}
-      <FunilBarras
-        titulo="Funil do Evento"
-        rotuloNoCanto
-        etapas={etapasEvento(dado.funil)}
-        conversaoTotal={razao(dado.funil.vendas, base)}
-      />
+      <div className="md:min-h-0 md:flex-1">
+        <FunilBarras
+          titulo="Funil do Evento"
+          rotuloNoCanto
+          preencherAltura
+          etapas={etapasEvento(dado.funil, dado.evento?.almocos_pagos)}
+          conversaoTotal={razao(dado.funil.vendas, base)}
+        />
+      </div>
     </div>
   );
 }

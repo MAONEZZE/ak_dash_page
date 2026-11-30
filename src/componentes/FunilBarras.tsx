@@ -6,6 +6,8 @@ export interface EtapaFunil {
   rotulo: string;
   valor: number;
   passagem?: { taxa: number | null; texto: string };
+  /** Texto no canto inferior esquerdo do trapézio (o rótulo fica com a metade direita). */
+  notaCanto?: string;
 }
 
 /** Raio (px) dos cantos arredondados dos trapézios. */
@@ -74,6 +76,7 @@ export function FunilBarras({
   conversaoTotal,
   aoLado,
   rotuloNoCanto = false,
+  preencherAltura = false,
 }: {
   titulo: string;
   etapas: EtapaFunil[];
@@ -82,15 +85,21 @@ export function FunilBarras({
   aoLado?: ReactNode;
   /** Rótulo da etapa no canto inferior direito do trapézio e número maior, sozinho no centro (página Funil SDR). */
   rotuloNoCanto?: boolean;
+  /**
+   * A partir de md o card ocupa a altura do pai e as etapas dividem o espaço que sobra (sem o zoom 1,2),
+   * para a página caber na tela sem rolagem (página Funil Evento). O pai precisa ter altura definida.
+   */
+  preencherAltura?: boolean;
 }) {
   const formato = formatoFunil(etapas.length);
   const gargalo = indiceGargalo(
     etapas.map((e) => (e.passagem ? e.passagem.taxa : null)),
   );
   const comoCard = lateral?.formato === "card";
+  const preencher = (classes: string) => (preencherAltura ? ` ${classes}` : "");
 
   const cardFunil = (
-    <div className="glass-panel flex flex-col gap-4 rounded-[24px] p-5">
+    <div data-funil-card className={`glass-panel flex flex-col gap-4 rounded-[24px] p-5${preencher("md:h-full md:min-h-0 md:gap-1.5")}`}>
       <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <h2 className="font-display text-[22px] font-bold tracking-tight">
           {titulo}
@@ -111,7 +120,7 @@ export function FunilBarras({
       {/* zoom: etapas 1,2× maiores (ajuste de 19/11/2026); páginas podem sobrescrever via `[&_ol]`. */}
       <ol
         aria-label={titulo}
-        className="flex w-full min-w-0 flex-1 flex-col justify-center [zoom:1.2]"
+        className={`flex w-full min-w-0 flex-1 flex-col justify-center [zoom:1.2]${preencher("md:min-h-0 md:[zoom:1]")}`}
       >
         {etapas.map((etapa, i) => {
           const [topo, base] = formato[i];
@@ -121,28 +130,41 @@ export function FunilBarras({
           const bordaEsquerda = 50 - (topo + base) / 4;
 
           return (
-            <li key={etapa.rotulo} className="flex flex-col">
+            <li key={etapa.rotulo} className={`flex flex-col${preencher("md:flex-auto")}`}>
               <div
                 data-linha-etapa
-                className={`mx-auto w-full max-w-[60%] min-w-[220px]${comoCard ? " sm:ml-[30%] sm:mr-[10%]" : ""}${notaCard ? " relative" : ""}`}
+                className={`mx-auto w-full max-w-[60%] min-w-[220px]${comoCard ? " sm:ml-[30%] sm:mr-[10%]" : ""}${notaCard ? " relative" : ""}${preencher("md:flex md:min-h-0 md:max-w-[75%] md:flex-1 md:flex-col")}`}
               >
                 <div
                   data-segmento
                   data-largura-topo={topo}
                   data-largura-base={base}
-                  className={`relative flex flex-col items-center justify-center px-2 text-center text-surface ${rotuloNoCanto ? "min-h-[80px] pb-4" : "min-h-[60px]"}`}
+                  className={`relative flex flex-col items-center justify-center px-2 text-center text-surface ${rotuloNoCanto ? "min-h-[80px] pb-4" : "min-h-[60px]"}${preencher("md:min-h-[36px] md:flex-1 md:pb-2.5")}`}
                 >
                   <TrapezioArredondado topo={topo} base={base} />
                   <span
                     data-rotulo-etapa
                     className={`text-[11px] font-semibold uppercase tracking-[0.06em] opacity-85 sm:tracking-[0.13em] ${rotuloNoCanto ? "absolute bottom-2 order-2 text-right leading-tight" : "relative"}`}
-                    style={rotuloNoCanto ? estiloRotuloNoCanto(base) : undefined}
+                    style={
+                      rotuloNoCanto
+                        ? { ...estiloRotuloNoCanto(base), ...(etapa.notaCanto && { left: "50%" }) }
+                        : undefined
+                    }
                   >
                     {etapa.rotulo}
                     {temNota && <span data-marca-nota>{MARCA_NOTA}</span>}
                   </span>
+                  {etapa.notaCanto && (
+                    <span
+                      data-nota-canto
+                      className="absolute bottom-2 text-left text-[15.4px] font-semibold leading-tight opacity-85"
+                      style={{ left: estiloRotuloNoCanto(base).left, right: "50%" }}
+                    >
+                      {etapa.notaCanto}
+                    </span>
+                  )}
                   <span
-                    className={`relative font-display font-extrabold leading-none ${rotuloNoCanto ? "text-[40px]" : "text-[24px]"}`}
+                    className={`relative font-display font-extrabold leading-none ${rotuloNoCanto ? "text-[40px]" : "text-[24px]"}${preencher(rotuloNoCanto ? "md:text-[clamp(24px,3.7vh,40px)]" : "")}`}
                   >
                     {formatarNumero(etapa.valor)}
                   </span>
@@ -164,11 +186,11 @@ export function FunilBarras({
               </div>
 
               {etapa.passagem && (
-                <div data-entre-etapas className={`py-1.5${comoCard ? " sm:ml-[30%] sm:mr-[10%]" : ""}`}>
+                <div data-entre-etapas className={`shrink-0 py-1.5${preencher("md:py-[clamp(2px,0.6vh,6px)]")}${comoCard ? " sm:ml-[30%] sm:mr-[10%]" : ""}`}>
                   <div
                     data-passagem
                     data-gargalo={ehGargalo ? "true" : undefined}
-                    className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] font-semibold ${
+                    className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] font-semibold${preencher("md:text-[clamp(12px,1.7vh,14px)] md:leading-tight")} ${
                       ehGargalo ? "text-bad" : "text-muted"
                     }`}
                   >

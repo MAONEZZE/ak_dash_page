@@ -55,7 +55,7 @@ it("funil começa em Inscritos e as passagens usam o acumulado das etapas", asyn
   expect(etapas.map((e) => e.querySelector("[data-segmento]")?.textContent)).toEqual([
     "Inscritos20",
     "Onboarding Agendado3",
-    "Onboarding Realizado2",
+    "Onboarding Realizadoalmoços: 72",
     "Comparecimento0",
     "Vendas0",
   ]);
@@ -63,6 +63,18 @@ it("funil começa em Inscritos e as passagens usam o acumulado das etapas", asyn
   expect(etapas[0].textContent).toContain("↓ 20,0% agendaram onboarding");
   expect(etapas[1].textContent).toContain("40,0% fizeram onboarding");
   expect(etapas[2].textContent).toContain("0,0% compareceram");
+});
+
+it("etapa Onboarding Realizado mostra os almoços pagos no canto inferior esquerdo", async () => {
+  renderizar();
+  const funil = await screen.findByRole("list", { name: "Funil do Evento" });
+  const etapas = within(funil).getAllByRole("listitem");
+  const nota = etapas[2].querySelector<HTMLElement>("[data-segmento] [data-nota-canto]");
+  expect(nota?.textContent).toBe("almoços: 7");
+  expect(nota?.classList.contains("bottom-2")).toBe(true);
+  expect(nota?.classList.contains("text-left")).toBe(true);
+  expect(etapas.filter((e) => e.querySelector("[data-nota-canto]"))).toHaveLength(1);
+  expect(funil.querySelector("[data-nota-lateral]")).toBeNull();
 });
 
 it("conversão do evento é vendas ÷ soma de todas as etapas", async () => {
