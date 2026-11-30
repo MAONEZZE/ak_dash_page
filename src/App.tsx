@@ -24,6 +24,7 @@ import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "reac
 import { AtualizacaoProvider, useAtualizacao } from "./lib/atualizacao";
 import { useAuth } from "./lib/auth";
 import { CalendarioIntervalo, formatarDataCurta } from "./componentes/CalendarioIntervalo";
+import { ControleZoom } from "./componentes/ControleZoom";
 import { LogoInstagram, LogoLinkedin } from "./componentes/IconesMarca";
 import { PillEvento, useEventoSelecionado } from "./componentes/PillEvento";
 import { PillSquad } from "./componentes/PillSquad";
@@ -394,7 +395,7 @@ export default function App() {
 
   if (carregando) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-fg/70">
+      <div className="flex min-h-[calc(100vh/var(--zoom,1))] items-center justify-center text-sm text-fg/70">
         Carregando…
       </div>
     );
@@ -407,7 +408,7 @@ export default function App() {
 
   if (!usuario) {
     return (
-      <div className="min-h-screen bg-bg text-fg">
+      <div className="min-h-[calc(100vh/var(--zoom,1))] bg-bg text-fg">
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="*" element={<Navigate to="/login" replace state={{ de: location.pathname }} />} />
@@ -444,6 +445,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="col-start-2 row-start-1 flex items-center justify-end gap-2">
+                    <ControleZoom />
                     <BotaoSom />
                     <MenuAcoes tema={tema} alternarTema={alternarTema} aoSair={aoSair} />
                   </div>

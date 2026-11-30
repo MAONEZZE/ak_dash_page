@@ -146,7 +146,7 @@ export function CalendarioIntervalo({
     <div
       role="dialog"
       aria-label="Escolher intervalo de datas"
-      className="absolute right-0 top-[calc(100%+10px)] z-50 max-h-[calc(100vh-140px)] overflow-y-auto rounded-3xl glass-flutuante p-4 text-fg"
+      className="absolute right-0 top-[calc(100%+10px)] z-50 max-h-[calc(100vh/var(--zoom,1)-140px)] overflow-y-auto rounded-3xl glass-flutuante p-4 text-fg"
     >
       {/* Celular: os dois meses empilham — lado a lado são ~560px. */}
       <div className="relative flex flex-col gap-6 sm:flex-row">
