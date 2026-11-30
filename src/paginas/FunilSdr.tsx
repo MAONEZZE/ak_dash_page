@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { AvisoFontes } from "../componentes/AvisoFontes";
 import { Avatar } from "../componentes/Avatar";
 import { CardEsqueleto } from "../componentes/CardEsqueleto";
-import { CardKpi } from "../componentes/CardKpi";
 import { FunilBarras, type EtapaFunil } from "../componentes/FunilBarras";
 import { GraficoContasFunil } from "../componentes/GraficoContasFunil";
 import { TabelaContasFunil } from "../componentes/TabelaContasFunil";
@@ -218,7 +217,7 @@ export function FunilSdr() {
           aoLado={
             <Velocimetro
               rotulo="Inscrições Realizadas"
-              // Fixo, fora do filtro de data: total do evento no SED (aprovados + pendentes) contra a capacidade.
+              // Fixo, fora do filtro de data: total do evento no SED (pendentes + aprovados + rejeitados) contra a capacidade.
               valor={dado.evento?.inscritos ?? 0}
               meta={dado.evento?.capacidade ?? null}
               fonte={
@@ -253,21 +252,6 @@ export function FunilSdr() {
             meta={sdr?.meta_inscricoes ?? null}
           />
         ))}
-        {dado.evento && (
-          <>
-            <CardKpi
-              valorCentral
-              label="Almoços Pagos"
-              value={formatarNumero(0)}
-            />
-            <CardKpi
-              valorCentral
-              label="Inscrições Realizadas"
-              subtitulo="somatório fixo"
-              value={formatarNumero(dado.evento.inscritos)}
-            />
-          </>
-        )}
       </section>
       <TabelaContasFunil
         titulo="Por SDR"

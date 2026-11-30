@@ -83,7 +83,7 @@ it("com um evento escolhido no filtro, busca o funil de SDR com os números dele
 it("velocímetro mostra os inscritos da próxima Confraria contra a capacidade, com título e data do evento", async () => {
   renderizar();
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  // Fixo: todos os inscritos do evento (aprovados + pendentes), não só os do período.
+  // Fixo: todos os inscritos do evento (pendentes + aprovados + rejeitados), não só os do período.
   expect(velocimetro.getAttribute("aria-valuenow")).toBe("42");
   expect(velocimetro.getAttribute("aria-valuemax")).toBe("80");
   expect(velocimetro.textContent).toContain("Confraria Akeel SP");
@@ -153,21 +153,20 @@ it("velocímetros dos SDRs piscam na cor do atingimento; sem meta não piscam", 
   ]);
 });
 
-it("na mesma linha dos velocímetros: almoços pagos e o total de inscrições do evento (somatório fixo)", async () => {
+it("linha dos velocímetros dos SDRs não tem cards de Almoços Pagos nem de Inscrições Realizadas", async () => {
   renderizar();
-  const bloco = await screen.findByRole("region", { name: "Inscrições por SDR e do evento" });
-  expect(bloco.children).toHaveLength(4);
-  const cards = [...bloco.querySelectorAll("article")].map((c) => c.textContent ?? "");
-  expect(cards).toEqual(["Almoços Pagos3", "Inscrições Realizadassomatório fixo39"]);
-  expect(bloco.textContent).not.toContain("Pendentes");
+  await screen.findByRole("meter", { name: "Inscrições Realizadas" });
+  const bloco = screen.getByRole("region", { name: "Inscrições por SDR e do evento" });
+  expect(within(bloco).queryByText("Almoços Pagos")).toBeNull();
+  expect(within(bloco).queryByText("somatório fixo")).toBeNull();
+  expect(within(bloco).getAllByRole("meter")).toHaveLength(2);
 });
 
-it("sem evento somem os cards do evento; SDR sem linha no período mostra 0", async () => {
+it("SDR sem linha no período mostra 0", async () => {
   vi.mocked(buscarFunilSdr).mockResolvedValueOnce({ ...RESPOSTA, evento: null, sdrs: RESPOSTA.sdrs.slice(0, 1) });
   renderizar();
   const bloco = await screen.findByRole("region", { name: "Inscrições por SDR e do evento" });
   expect(within(bloco).getAllByRole("meter").map((m) => m.getAttribute("aria-valuenow"))).toEqual(["10", "0"]);
-  expect(bloco.querySelectorAll("article")).toHaveLength(0);
 });
 
 it("tabela tem uma linha por SDR e o TOTAL", async () => {
