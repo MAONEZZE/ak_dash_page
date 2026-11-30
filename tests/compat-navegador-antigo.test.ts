@@ -236,3 +236,28 @@ describe("utilitárias com opacidade em fundo", () => {
     expect(usos).toEqual([]);
   });
 });
+
+describe("Intl em browser antigo", () => {
+  /**
+   * `notation` no Intl.NumberFormat só existe do Chrome 77 pra cima — o Chrome
+   * < 77 ignora a opção e mostra o valor cru. Guard estrito: também pega o
+   * padrão em comentários, de propósito.
+   */
+  it("nenhum arquivo de src usa Intl com notation", () => {
+    const dirSrc = join(RAIZ, "src");
+    const arquivos: string[] = [];
+    const visitar = (dir: string) => {
+      for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+        const caminho = join(dir, entrada.name);
+        if (entrada.isDirectory()) visitar(caminho);
+        else if (/\.tsx?$/.test(entrada.name)) arquivos.push(caminho);
+      }
+    };
+    visitar(dirSrc);
+
+    const usos = arquivos.flatMap((arquivo) =>
+      [...readFileSync(arquivo, "utf-8").matchAll(/\bnotation\s*:/g)].map((m) => `${arquivo.slice(RAIZ.length + 1)}: ${m[0]}`),
+    );
+    expect(usos).toEqual([]);
+  });
+});

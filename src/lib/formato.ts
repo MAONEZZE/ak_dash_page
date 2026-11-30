@@ -30,7 +30,7 @@ const UNIDADES_COMPACTAS = [
 ] as const;
 
 /**
- * Substitui o `Intl.NumberFormat` com `notation: "compact"`, que o Chrome < 77 ignora.
+ * Substitui o `Intl.NumberFormat` com notação compacta, que o Chrome < 77 ignora.
  * A saída é idêntica à do Intl pt-BR moderno com `maximumFractionDigits: 0`.
  */
 export function formatarMoedaCompacta(valor: number): string {
