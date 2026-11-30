@@ -32,7 +32,7 @@ const RESPOSTA: RespostaPaginaSdr = {
   janela_meta: { inicio: "2026-11-01", fim: "2026-11-30" },
   inscritos_sed_mes: 57,
   sdrs: [
-    sdr({ id_user: "7", nome: "Ana Lima", posicao: 1, inscricoes: 30 }),
+    { ...sdr({ id_user: "7", nome: "Ana Lima", posicao: 1, inscricoes: 30 }), imagem_url: "juca.png" },
     sdr({ id_user: "11", nome: "Juca Silva", posicao: 2, inscricoes: 10 }),
     sdr({ id_user: "14", nome: "Jennifer Souza", posicao: 3, inscricoes: 9 }),
   ],
@@ -107,6 +107,15 @@ it("não mostra negócios embaixo do nome dos SDRs", async () => {
   const ranking = await screen.findByRole("list", { name: "Ranking SDR" });
   expect(document.querySelector("[data-negocios]")).toBeNull();
   expect(ranking.textContent).not.toContain("negócio");
+});
+
+it("ranking mostra a foto de cada SDR antes do nome", async () => {
+  renderizar();
+  const ranking = await screen.findByRole("list", { name: "Ranking SDR" });
+  const linha = within(ranking).getAllByRole("listitem")[0];
+  const foto = linha.querySelector("img");
+  expect(foto).not.toBeNull();
+  expect(foto?.getAttribute("src")).toMatch(/juca\.png$/);
 });
 
 it("inscrição de um SDR sobe no refresh → toca o som de inscrito", async () => {

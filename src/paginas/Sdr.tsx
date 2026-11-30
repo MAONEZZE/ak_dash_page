@@ -97,6 +97,7 @@ export function Sdr() {
           itens={dado.sdrs.map((s) => ({
             id: s.id_user,
             nome: s.nome,
+            imagemUrl: s.imagem_url,
             valor: s.ranking_mes.inscricoes,
             valorHoje: s.ranking_mes.inscricoes_hoje,
             meta: s.ranking_mes.meta,
