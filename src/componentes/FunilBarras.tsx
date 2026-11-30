@@ -66,6 +66,7 @@ function estiloRotuloNoCanto(base: number) {
  * Funil de forma fixa (trapézios encaixados, do mais largo ao mais estreito),
  * com rótulo e valor dentro de cada etapa e a passagem para a próxima entre os
  * dois blocos, centralizados no card. A nota (`lateral`) vai no rodapé (padrão) ou, com `formato: "card"`, num card à esquerda da etapa ligado por linha pontilhada.
+ * Com formato "card" as etapas vão para 30%–90% da largura; com manterCentro: true ficam centralizadas e o card da nota ocupa a margem esquerda.
  * No rodapé, a etapa dela ganha um asterisco no rótulo. `aoLado` fica à direita, com a mesma largura e
  * altura do card do funil (o conteúdo traz o próprio card, ex.: Velocimetro).
  */
@@ -81,7 +82,7 @@ export function FunilBarras({
 }: {
   titulo: string;
   etapas: EtapaFunil[];
-  lateral?: { rotulo: string; texto: string; aoLadoDe: number; formato?: "rodape" | "card" };
+  lateral?: { rotulo: string; texto: string; aoLadoDe: number; formato?: "rodape" | "card"; manterCentro?: boolean };
   conversaoTotal: number | null;
   aoLado?: ReactNode;
   /** Conteúdo extra no cabeçalho, ao lado do título (ex.: abas de origem do Funil SDR). */
@@ -99,6 +100,7 @@ export function FunilBarras({
     etapas.map((e) => (e.passagem ? e.passagem.taxa : null)),
   );
   const comoCard = lateral?.formato === "card";
+  const deslocar = comoCard && !lateral?.manterCentro;
   const preencher = (classes: string) => (preencherAltura ? ` ${classes}` : "");
 
   const cardFunil = (
@@ -137,7 +139,7 @@ export function FunilBarras({
             <li key={etapa.rotulo} className={`flex flex-col${preencher("md:flex-auto")}`}>
               <div
                 data-linha-etapa
-                className={`mx-auto w-full max-w-[60%] min-w-[220px]${comoCard ? " sm:ml-[30%] sm:mr-[10%]" : ""}${notaCard ? " relative" : ""}${preencher("md:flex md:min-h-0 md:max-w-[75%] md:flex-1 md:flex-col")}`}
+                className={`mx-auto w-full max-w-[60%] min-w-[220px]${deslocar ? " sm:ml-[30%] sm:mr-[10%]" : ""}${notaCard ? " relative" : ""}${preencher("md:flex md:min-h-0 md:max-w-[75%] md:flex-1 md:flex-col")}`}
               >
                 <div
                   data-segmento
@@ -190,7 +192,7 @@ export function FunilBarras({
               </div>
 
               {etapa.passagem && (
-                <div data-entre-etapas className={`shrink-0 py-1.5${preencher("md:py-[clamp(2px,0.6vh,6px)]")}${comoCard ? " sm:ml-[30%] sm:mr-[10%]" : ""}`}>
+                <div data-entre-etapas className={`shrink-0 py-1.5${preencher("md:py-[clamp(2px,0.6vh,6px)]")}${deslocar ? " sm:ml-[30%] sm:mr-[10%]" : ""}`}>
                   <div
                     data-passagem
                     data-gargalo={ehGargalo ? "true" : undefined}
