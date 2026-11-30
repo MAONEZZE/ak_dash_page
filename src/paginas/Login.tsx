@@ -30,7 +30,7 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="flex min-h-[calc(100vh/var(--zoom,1))] items-center justify-center px-4">
       <form onSubmit={aoEnviar} className="w-full max-w-sm rounded-lg border border-border-2 bg-bg-2 p-6 sm:p-8">
         <h1 className="mb-6 text-lg font-semibold">Entrar</h1>
 

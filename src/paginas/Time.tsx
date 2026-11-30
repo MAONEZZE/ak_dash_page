@@ -124,8 +124,9 @@ const LARGURA_CONTEUDO = 392;
 const RESERVA_VERTICAL_PX = 136;
 
 const VARIAVEIS_TV = {
-  "--card-h": `calc((100vh - ${RESERVA_VERTICAL_PX}px) / 2)`,
-  "--card-w": "calc((100vw - 72px) / 3)",
+  // `/ var(--zoom)`: com o zoom do header, vh/vw também escalam (ver lib/zoom).
+  "--card-h": `calc((100vh / var(--zoom, 1) - ${RESERVA_VERTICAL_PX}px) / 2)`,
+  "--card-w": "calc((100vw / var(--zoom, 1) - 72px) / 3)",
   "--u-tv": `min(calc(var(--card-h) / ${ALTURA_CONTEUDO * ESCALA_CONTEUDO}), calc(var(--card-w) / ${LARGURA_CONTEUDO * ESCALA_CONTEUDO}))`,
 } as CSSProperties;
 

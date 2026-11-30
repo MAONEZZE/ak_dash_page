@@ -330,8 +330,9 @@ body {
  */
 .dashboard-shell {
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
+  /* `/ var(--zoom)`: o zoom do header (CSS zoom no <html>) também escala vh. Ver lib/zoom. */
+  min-height: calc(100vh / var(--zoom, 1));
+  min-height: calc(100dvh / var(--zoom, 1));
   overflow-x: hidden;
   /* Manchas de cor atrás do vidro — sem elas o translúcido não tem o que refratar. */
   background:
@@ -343,7 +344,7 @@ body {
 
 @media (min-width: 768px) {
   .dashboard-shell {
-    height: 100vh;
+    height: calc(100vh / var(--zoom, 1));
     overflow: hidden;
   }
 }
