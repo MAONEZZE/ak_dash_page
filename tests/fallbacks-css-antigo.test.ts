@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackMinMax, fisicoNoLugarDeLogico } from "../build/fallbacks-css-antigo";
+import { desembrulharIsInicial, fallbackMinMax, fisicoNoLugarDeLogico } from "../build/fallbacks-css-antigo";
 
 describe("fallbackMinMax", () => {
   it.each([
@@ -34,5 +34,17 @@ describe("fallbackMinMax", () => {
     [".a{color:red}", ".a{color:red}"],
   ])("fisicoNoLugarDeLogico troca propriedades lógicas por físicas", (entrada, saida) => {
     expect(fisicoNoLugarDeLogico(entrada)).toBe(saida);
+  });
+
+  it.each([
+    [".a{x:1}:is(.\\*\\:flex-1>*){flex:1}", ".a{x:1}.\\*\\:flex-1>*{flex:1}"],
+    [":is(.b>*){flex:1}", ".b>*{flex:1}"],
+    ["@media (min-width:1px){:is(.b>*){x:1}}", "@media (min-width:1px){.b>*{x:1}}"],
+    [".a,:is(.b>*){x:1}", ".a,.b>*{x:1}"],
+    ["}:is(:lang(ar),:lang(he))::file-selector-button{x:1}", "}:is(:lang(ar),:lang(he))::file-selector-button{x:1}"],
+    [".peer-x:is(:where(.peer):focus-visible~*){x:1}", ".peer-x:is(:where(.peer):focus-visible~*){x:1}"],
+    [":is(.b>*)::after{x:1}", ":is(.b>*)::after{x:1}"],
+  ])("desembrulharIsInicial tira o :is de argumento único do início do seletor", (entrada, saida) => {
+    expect(desembrulharIsInicial(entrada)).toBe(saida);
   });
 });

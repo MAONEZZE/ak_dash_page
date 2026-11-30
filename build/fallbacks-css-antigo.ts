@@ -50,6 +50,56 @@ export function fisicoNoLugarDeLogico(css: string): string {
   });
 }
 
+/** Tira o `:is(...)` de argumento único que abre o seletor: `:is(.a>*){x}` vira `.a>*{x}`. */
+export function desembrulharIsInicial(css: string): string {
+  let resultado = "";
+  let cursor = 0;
+  let busca = 0;
+  for (;;) {
+    const inicio = css.indexOf(":is(", busca);
+    if (inicio === -1) break;
+    busca = inicio + 1;
+    if (inicio > 0 && !"{},".includes(css[inicio - 1])) continue;
+
+    const fecha = fechamentoSemEscape(css, inicio + 3);
+    if (fecha === -1) continue;
+    const argumento = css.slice(inicio + 4, fecha);
+    const depois = css[fecha + 1];
+    if (virgulaNoNivelZero(argumento) || (depois !== "{" && depois !== ",")) continue;
+
+    resultado += css.slice(cursor, inicio) + argumento;
+    cursor = fecha + 1;
+    busca = cursor;
+  }
+  return resultado + css.slice(cursor);
+}
+
+/** Índice do `)` que fecha o `(` em `abre`, ignorando parênteses escapados com `\`. */
+function fechamentoSemEscape(texto: string, abre: number): number {
+  let profundidade = 0;
+  for (let i = abre; i < texto.length; i += 1) {
+    if (texto[i - 1] === "\\") continue;
+    if (texto[i] === "(") profundidade += 1;
+    else if (texto[i] === ")") {
+      profundidade -= 1;
+      if (profundidade === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/** Diz se há vírgula fora de parênteses, ignorando parênteses escapados com `\`. */
+function virgulaNoNivelZero(texto: string): boolean {
+  let profundidade = 0;
+  for (let i = 0; i < texto.length; i += 1) {
+    if (texto[i - 1] === "\\") continue;
+    if (texto[i] === "(") profundidade += 1;
+    else if (texto[i] === ")") profundidade -= 1;
+    else if (texto[i] === "," && profundidade === 0) return true;
+  }
+  return false;
+}
+
 /** Divide nos espaços que estão fora de parênteses. */
 function dividirEspacos(texto: string): string[] {
   const tokens: string[] = [];
