@@ -7,6 +7,11 @@
  * moderno fica com a última, que é a original.
  */
 
+/** Aplica todos os fallbacks do Chrome 66 ao CSS já achatado. */
+export function aplicarFallbacksCssAntigo(css: string): string {
+  return liberarFallbackProperty(desembrulharIsInicial(fisicoNoLugarDeLogico(fallbackMinMax(css))));
+}
+
 const DECLARACAO = /([{;])(-{0,2}[a-zA-Z][-a-zA-Z]*):([^;{}]*)(?=[;}])/g;
 const CHAMADA = /(?<![\w\\-])(clamp|min|max)\(/;
 

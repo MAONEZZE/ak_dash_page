@@ -1,4 +1,5 @@
 import type { Plugin } from "vite";
+import { aplicarFallbacksCssAntigo } from "./fallbacks-css-antigo.ts";
 
 /**
  * Achata as `@layer` do CSS gerado pelo Tailwind v4.
@@ -123,6 +124,7 @@ function fimDaString(css: string, abertura: number): number {
   return css.length;
 }
 
+/** Achata as layers e aplica os fallbacks do Chrome 66 no CSS que vai pro disco. */
 export function pluginAchatarCamadasCss(): Plugin {
   return {
     name: "achatar-camadas-css",
@@ -136,7 +138,7 @@ export function pluginAchatarCamadasCss(): Plugin {
           typeof arquivo.source === "string"
             ? arquivo.source
             : new TextDecoder().decode(arquivo.source);
-        arquivo.source = achatarCamadas(fonte);
+        arquivo.source = aplicarFallbacksCssAntigo(achatarCamadas(fonte));
       }
     },
   };

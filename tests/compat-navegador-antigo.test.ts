@@ -2,6 +2,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { achatarCamadas } from "../build/achatar-camadas-css";
+import {
+  desembrulharIsInicial,
+  fisicoNoLugarDeLogico,
+  liberarFallbackProperty,
+} from "../build/fallbacks-css-antigo";
 
 /**
  * Guard de compatibilidade com o browser antigo onde o dashboard fica aberto:
@@ -186,6 +191,28 @@ describe("bundle publicado", () => {
       return [...resto.matchAll(/color-mix\(/g)].map((m) => resto.slice(m.index, m.index! + 70));
     });
     expect(desguardados).toEqual([]);
+  });
+
+  it.runIf(css.length > 0)("o CSS publicado sai com os fallbacks do Chrome 66", () => {
+    const DECLARACAO_COM_FUNCAO = /([{;])([-a-zA-Z]+):([^;{}]*(?<![\w\\-])(?:clamp|min|max)\([^;{}]*)(?=[;}])/g;
+    const semFallback: string[] = [];
+    for (const folha of css) {
+      expect(fisicoNoLugarDeLogico(folha)).toBe(folha);
+      expect(desembrulharIsInicial(folha)).toBe(folha);
+      expect(liberarFallbackProperty(folha)).toBe(folha);
+      for (const m of folha.matchAll(DECLARACAO_COM_FUNCAO)) {
+        const antes = folha.slice(0, m.index! + 1);
+        const prop = m[2];
+        const anterior = antes.slice(
+          Math.max(antes.slice(0, -1).lastIndexOf(";"), antes.slice(0, -1).lastIndexOf("{")) + 1,
+          -1,
+        );
+        if (!anterior.startsWith(`${prop}:`) || /(clamp|min|max)\(/.test(anterior)) {
+          semFallback.push(`${prop}: ${m[3].slice(0, 80)}`);
+        }
+      }
+    }
+    expect(semFallback).toEqual([]);
   });
 });
 
