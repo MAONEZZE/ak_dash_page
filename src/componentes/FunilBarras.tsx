@@ -75,6 +75,7 @@ export function FunilBarras({
   lateral,
   conversaoTotal,
   aoLado,
+  extraCabecalho,
   rotuloNoCanto = false,
   preencherAltura = false,
 }: {
@@ -83,6 +84,8 @@ export function FunilBarras({
   lateral?: { rotulo: string; texto: string; aoLadoDe: number; formato?: "rodape" | "card" };
   conversaoTotal: number | null;
   aoLado?: ReactNode;
+  /** Conteúdo extra no cabeçalho, ao lado do título (ex.: abas de origem do Funil SDR). */
+  extraCabecalho?: ReactNode;
   /** Rótulo da etapa no canto inferior direito do trapézio e número maior, sozinho no centro (página Funil SDR). */
   rotuloNoCanto?: boolean;
   /**
@@ -104,6 +107,7 @@ export function FunilBarras({
         <h2 className="font-display text-[22px] font-bold tracking-tight">
           {titulo}
         </h2>
+        {extraCabecalho}
         <div
           role="group"
           aria-label="Conversão total do funil"

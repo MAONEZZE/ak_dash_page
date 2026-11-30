@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buscarFunilSdr } from "../src/lib/api";
@@ -206,4 +206,29 @@ it("Oportunidades mostra a composição: números captados + indicações", asyn
   expect(oportunidades.querySelector("[data-marca-nota]")?.textContent).toBe("*");
   // A composição vai como nota no rodapé do card, não dentro do funil.
   expect(document.querySelector("[data-nota-rodape]")?.textContent).toBe("* Oportunidades: 189 números + 11 indicações");
+});
+
+it("abas de origem trocam o funil: Geral por padrão, LinkedIn, Instagram e Indicação", async () => {
+  renderizar();
+  const abas = await screen.findByRole("tablist", { name: "Origem do funil" });
+  const valoresFunil = () =>
+    within(screen.getByRole("list", { name: "Funil SDR" }))
+      .getAllByRole("listitem")
+      .map((e) => Number(e.querySelector("[data-segmento]")?.textContent?.match(/\d+$/)?.[0]));
+
+  expect(within(abas).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Geral", "LinkedIn", "Instagram", "Indicação"]);
+  expect(screen.getByRole("tab", { name: "Geral" }).getAttribute("aria-selected")).toBe("true");
+  expect(valoresFunil()).toEqual([200, 150, 60, 19]);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Instagram" }));
+  expect(screen.getByRole("tab", { name: "Instagram" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("tab", { name: "Geral" }).getAttribute("aria-selected")).toBe("false");
+  expect(valoresFunil()).toEqual([69, 50, 15, 5]);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Indicação" }));
+  expect(valoresFunil()).toEqual([11, 10, 5, 2]);
+  // A nota de composição só aparece no Geral.
+  expect(document.body.textContent).not.toContain("números + ");
+  // A troca de aba não refaz a busca.
+  expect(buscarFunilSdr).toHaveBeenCalledTimes(1);
 });

@@ -16,13 +16,22 @@ import { useEventoSelecionado } from "../componentes/PillEvento";
 import { useFiltrosAtuais } from "../lib/periodo";
 import {
   METRICAS_SDR_FUNIL,
+  ORIGENS_FUNIL_SDR,
   type EtapasFunilSdr,
   type MetricaSdrFunil,
   type MetricasSdrFunil,
+  type OrigemFunilSdr,
   type RespostaFunilSdr,
 } from "../lib/tipos-api";
 
 const INTERVALO_AUTO_REFRESH_MS = 60_000;
+
+const ROTULOS_ORIGEM: Record<OrigemFunilSdr, string> = {
+  geral: "Geral",
+  linkedin: "LinkedIn",
+  instagram: "Instagram",
+  indicacao: "Indicação",
+};
 
 /** Colunas das abas por pessoa da planilha de SDRs, na ordem delas. */
 const METRICAS_SDR: { chave: MetricaSdrFunil; rotulo: string }[] = [
@@ -107,6 +116,7 @@ export function FunilSdr() {
   });
   const [atualizadoEm, setAtualizadoEm] = useState<Date>(new Date());
   const [atualizando, setAtualizando] = useState(false);
+  const [origem, setOrigem] = useState<OrigemFunilSdr>("geral");
   const { registrar } = useAtualizacao();
 
   // No `catch`, mantém o `dado` já carregado: um refresh que falhou não apaga a tela.
@@ -157,6 +167,7 @@ export function FunilSdr() {
     );
   }
 
+  const funil = dado.funis[origem];
   const cardsSdr = SDRS_COM_CARD.map((nome) => ({
     nome,
     sdr: dado.sdrs.find(
@@ -177,13 +188,33 @@ export function FunilSdr() {
         <FunilBarras
           titulo="Funil SDR"
           rotuloNoCanto
-          etapas={etapasSdr(dado.funis.geral)}
-          conversaoTotal={razao(dado.funis.geral.inscritos, dado.funis.geral.oportunidades)}
-          lateral={{
-            rotulo: "Oportunidades",
-            texto: `${formatarNumero(dado.funis.geral.numeros_captados)} números + ${formatarNumero(dado.funis.geral.indicacoes)} indicações`,
-            aoLadoDe: 0,
-          }}
+          etapas={etapasSdr(funil)}
+          conversaoTotal={razao(funil.inscritos, funil.oportunidades)}
+          lateral={
+            origem === "geral"
+              ? {
+                  rotulo: "Oportunidades",
+                  texto: `${formatarNumero(funil.numeros_captados)} números + ${formatarNumero(funil.indicacoes)} indicações`,
+                  aoLadoDe: 0,
+                }
+              : undefined
+          }
+          extraCabecalho={
+            <div role="tablist" aria-label="Origem do funil" className="flex flex-wrap gap-1.5">
+              {ORIGENS_FUNIL_SDR.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  role="tab"
+                  aria-selected={o === origem}
+                  onClick={() => setOrigem(o)}
+                  className={`rounded-full px-3 py-1 text-[13px] font-semibold ${o === origem ? "bg-brand text-surface" : "bg-track text-muted"}`}
+                >
+                  {ROTULOS_ORIGEM[o]}
+                </button>
+              ))}
+            </div>
+          }
           aoLado={
             <Velocimetro
               rotulo="Inscrições Realizadas"
