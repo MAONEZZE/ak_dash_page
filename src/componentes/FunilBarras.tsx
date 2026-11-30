@@ -79,6 +79,7 @@ export function FunilBarras({
   extraCabecalho,
   rotuloNoCanto = false,
   preencherAltura = false,
+  rodape,
 }: {
   titulo: string;
   etapas: EtapaFunil[];
@@ -94,6 +95,8 @@ export function FunilBarras({
    * para a página caber na tela sem rolagem (página Funil Evento). O pai precisa ter altura definida.
    */
   preencherAltura?: boolean;
+  /** Texto no canto inferior direito do card do funil (ex.: "Inscritos: X" no Funil Evento). */
+  rodape?: string;
 }) {
   const formato = formatoFunil(etapas.length);
   const gargalo = indiceGargalo(
@@ -221,6 +224,11 @@ export function FunilBarras({
           {MARCA_NOTA} {lateral.rotulo}:{" "}
           <span className="text-fg">{lateral.texto}</span>
         </footer>
+      )}
+      {rodape && (
+        <p data-rodape-funil className="mt-auto self-end text-right font-display text-[18px] font-bold">
+          {rodape}
+        </p>
       )}
     </div>
   );

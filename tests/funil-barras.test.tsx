@@ -294,3 +294,21 @@ it("sem nota em card, as etapas continuam centralizadas", () => {
     expect(linha.classList.contains("sm:ml-[30%]")).toBe(false);
   }
 });
+
+it("rodape fica no canto inferior direito do card do funil; sem rodape, nada", () => {
+  const etapas: EtapaFunil[] = [{ rotulo: "A", valor: 1 }];
+
+  render(<FunilBarras titulo="Funil" etapas={etapas} conversaoTotal={null} rodape="Inscritos: 340" />);
+
+  const rodape = document.querySelector<HTMLElement>("[data-rodape-funil]") as HTMLElement;
+  const cardFunil = document.querySelector<HTMLElement>("[data-funil-card]") as HTMLElement;
+  expect(rodape.textContent).toBe("Inscritos: 340");
+  expect(cardFunil.contains(rodape)).toBe(true);
+  expect(cardFunil.lastElementChild).toBe(rodape);
+  expect(rodape.classList.contains("text-right")).toBe(true);
+
+  cleanup();
+
+  render(<FunilBarras titulo="Funil" etapas={etapas} conversaoTotal={null} />);
+  expect(document.querySelector("[data-rodape-funil]")).toBeNull();
+});
