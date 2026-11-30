@@ -57,4 +57,24 @@ describe("polyfill-flex-gap", () => {
     expect(filhos[2].style.marginTop).toBe("8px");
     for (const filho of filhos) expect(filho.style.marginLeft).toBe("");
   });
+
+  it("não sobrescreve margem do autor no lado do gap", () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 3; i++) container.appendChild(document.createElement("div"));
+    document.body.appendChild(container);
+    const filhos = Array.from(container.children) as HTMLElement[];
+
+    const ler = leitorFalso(
+      new Map<Element, Partial<EstiloLido>>([
+        [container, { display: "flex", flexDirection: "row", columnGap: "12px" }],
+        [filhos[2], { marginLeft: "16px" }],
+      ]),
+    );
+
+    aplicarGapNosFilhos(container, ler);
+
+    expect(filhos[1].style.marginLeft).toBe("12px");
+    expect(filhos[2].style.marginLeft).toBe("");
+    expect(filhos[2].hasAttribute("data-flex-gap")).toBe(false);
+  });
 });

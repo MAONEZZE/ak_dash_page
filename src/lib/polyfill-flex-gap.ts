@@ -24,6 +24,7 @@ export function aplicarGapNosFilhos(container: HTMLElement, ler: LeitorEstilo = 
     .slice(1)
     .forEach((filho) => {
       if (!(filho instanceof HTMLElement) || gap <= 0) return;
+      if (!filho.hasAttribute("data-flex-gap") && ler(filho)[lado] !== "0px") return;
       filho.style[lado] = `${gap}px`;
       filho.setAttribute("data-flex-gap", lado);
     });
