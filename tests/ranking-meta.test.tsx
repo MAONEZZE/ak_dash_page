@@ -186,4 +186,11 @@ describe("RankingMeta", () => {
     expect(bloco.contains(screen.getByRole("heading", { level: 2 }))).toBe(true);
     expect(bloco.contains(screen.getByRole("list", { name: "Ranking SDR" }))).toBe(true);
   });
+
+  it("legenda do acumulado fala em período, não em mês", () => {
+    renderizar([item("Juca", 10)]);
+
+    expect(screen.getByText("Acumulado do período")).toBeTruthy();
+    expect(screen.queryByText("Acumulado do mês")).toBeNull();
+  });
 });
