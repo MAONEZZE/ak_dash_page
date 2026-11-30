@@ -20,6 +20,8 @@ const NOTAS: NotaFinanceiro[] = [
   nota({ chave: "n4", mes: "2026-09", data_referencia: "2026-09-01", categoria: null, produto: null, valor_pago: 2000, valor_venda: 0, forma_pagamento: "Boleto", canal: null }),
   nota({ chave: "n5", mes: "2026-08", data_referencia: "2026-08-10", categoria: "venda nova", produto: "Aceleração", valor_pago: 7000, valor_venda: 30000, forma_pagamento: "PIX", canal: "LinkedIn" }),
   nota({ chave: "n6", mes: "2026-10", data_referencia: "2026-09-30", categoria: "mensalidade cliente", produto: "Tração", valor_pago: 4000, valor_venda: 8000, forma_pagamento: "PIX", canal: null }),
+  // aba de julho sem a coluna Valor da venda: faturamento sem dado, e o acumulado começa em agosto
+  nota({ chave: "n7", mes: "2026-07", data_referencia: "2026-07-01", categoria: null, produto: null, valor_pago: 9000, valor_venda: null, forma_pagamento: "PIX", canal: null }),
 ];
 
 const DADO: RespostaFinanceiro = {
@@ -78,19 +80,33 @@ describe("página Financeiro", () => {
     const card = (rotulo: string) => cards.getByText(rotulo).closest("article")!;
 
     const faturamento = within(card("Faturamento"));
-    expect(faturamento.getByText(/R\$\s*88\.000,00/)).toBeTruthy();
-    expect(faturamento.getByText(/ticket médio R\$\s*44\.000,00$/)).toBeTruthy();
+    // soma da aba (inclusive mensalidade) ÷ todas as linhas da aba
+    expect(faturamento.getByText(/R\$\s*80\.000,00/)).toBeTruthy();
+    expect(faturamento.getByText(/ticket médio R\$\s*20\.000,00$/)).toBeTruthy();
 
-    expect(within(card("Receita líquida")).getByText(/R\$\s*20\.000,00/)).toBeTruthy();
+    const receita = within(card("Receita líquida"));
+    expect(receita.getByText(/^R\$\s*20\.000,00$/)).toBeTruthy();
+    expect(receita.getByText(/sem categoria R\$\s*2\.000,00/)).toBeTruthy();
     expect(within(card("liquidado time comercial")).getByText(/R\$\s*10\.000,00/)).toBeTruthy();
     expect(within(card("liquidado da base")).getByText(/R\$\s*8\.000,00/)).toBeTruthy();
 
     const acumulado = within(card("Acumulado do ano"));
     expect(acumulado.getByText(/R\$\s*118\.000,00/)).toBeTruthy();
-    expect(acumulado.getByText(/liquidado ano R\$\s*31\.000,00/)).toBeTruthy();
+    expect(acumulado.getByText(/liquidado R\$\s*31\.000,00 · desde ago/)).toBeTruthy();
   });
 
-  it("em dia ou semana a receita mostra travessão com a legenda de só por mês", async () => {
+  it("mês cuja aba não tem Valor da venda mostra faturamento sem dado", async () => {
+    montar("/?granularidade=mes&periodo=2026-07");
+
+    await waitFor(() => expect(screen.getByRole("region", { name: "Indicadores do período" })).toBeTruthy());
+    const cards = within(screen.getByRole("region", { name: "Indicadores do período" }));
+    const faturamento = within(cards.getByText("Faturamento").closest("article")!);
+    expect(faturamento.getByText("—")).toBeTruthy();
+    expect(faturamento.getByText("sem Valor da venda na planilha")).toBeTruthy();
+    expect(within(cards.getByText("Receita líquida").closest("article")!).getByText(/^R\$\s*9\.000,00$/)).toBeTruthy();
+  });
+
+  it("em dia ou semana faturamento e receita mostram travessão com a legenda de só por mês", async () => {
     // Em dia/semana o período é sempre o corrente (ver `useFiltrosAtuais`), então fixa-se a data de hoje em 12/09.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 8, 12, 12));
@@ -99,14 +115,11 @@ describe("página Financeiro", () => {
     await waitFor(() => expect(screen.getByRole("region", { name: "Indicadores do período" })).toBeTruthy());
     const cards = within(screen.getByRole("region", { name: "Indicadores do período" }));
 
-    const cardFaturamento = cards.getByText("Faturamento").closest("article")!;
-    expect(within(cardFaturamento).getByText(/^R\$\s*60\.000,00$/)).toBeTruthy();
-
-    for (const rotulo of ["Receita líquida", "liquidado time comercial", "liquidado da base"]) {
+    for (const rotulo of ["Faturamento", "Receita líquida", "liquidado time comercial", "liquidado da base"]) {
       const card = cards.getByText(rotulo).closest("article")!;
       expect(within(card).getByText("—")).toBeTruthy();
     }
-    expect(screen.getAllByText("Receita só por mês")).toHaveLength(3);
+    expect(screen.getAllByText("Só por mês")).toHaveLength(4);
 
     const cabecalhos = screen.getAllByRole("columnheader", { name: "Receita líquida" });
     expect(cabecalhos.length).toBeGreaterThan(0);
@@ -131,7 +144,7 @@ describe("página Financeiro", () => {
     const linhaLinkedIn = linhaDe("Por canal", "LinkedIn");
     expect(linhaLinkedIn.textContent).toMatch(/R\$\s*60\.000,00/);
     expect(linhaLinkedIn.children[2].textContent).toBe("1");
-    expect(linhaLinkedIn.children[3].textContent).toBe("68%");
+    expect(linhaLinkedIn.children[3].textContent).toBe("75%");
     expect(linhaDe("Por canal", "Sem canal")).toBeTruthy();
 
     expect(linhaDe("Como entrou o dinheiro", "PIX").children[1].textContent).toMatch(/R\$\s*5\.000,00/);

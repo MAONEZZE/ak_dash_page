@@ -128,13 +128,15 @@ export function Financeiro() {
   const notas = estado.dado.notas;
   const { inicio, fim } = limitesPeriodo(granularidade, periodo);
 
-  // o calendário da planilha é mensal; num dia ou semana o mês inteiro enganaria
+  // a planilha é mensal (tudo cai no mês da aba); num dia ou semana o mês inteiro enganaria
   const recebimentosPorMes = granularidade !== "dia" && granularidade !== "semana";
   const receita = (v: number) => (recebimentosPorMes ? formatarMoeda(v) : "—");
-  const legendaReceita = (texto: string) => (recebimentosPorMes ? texto : "Receita só por mês");
+  const contagem = (v: number) => (recebimentosPorMes ? formatarNumero(v) : "—");
+  const legendaReceita = (texto: string) => (recebimentosPorMes ? texto : "Só por mês");
 
   const t = totaisDoPeriodo(notas, inicio, fim);
   const ano = acumuladoDoAno(notas, anoAlvo);
+  const mesAbrev = (aaaaMm: string) => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(aaaaMm.slice(5, 7)) - 1];
   const serie = serieMensal(notas, anoAlvo);
   const porCanal = agruparPorCanal(notas, inicio, fim);
   const porForma = agruparPorForma(notas, inicio, fim);
@@ -150,14 +152,26 @@ export function Financeiro() {
         <CardKpi
           classeTamanhoValor={TAMANHO_VALOR_FINANCEIRO}
           label="Faturamento"
-          value={formatarMoeda(t.faturamento)}
+          value={t.faturamento === null ? "—" : receita(t.faturamento)}
           pct={null}
-          legenda={t.vendas === 0 ? "nenhuma venda no período" : `ticket médio ${formatarMoeda(t.ticketMedio!)}`}
+          legenda={legendaReceita(t.ticketMedio === null ? "sem Valor da venda na planilha" : `ticket médio ${formatarMoeda(t.ticketMedio)}`)}
         />
-        <CardKpi classeTamanhoValor={TAMANHO_VALOR_FINANCEIRO} label="Receita líquida" value={receita(t.receita)} pct={null} legenda={legendaReceita("valor pago que entrou na conta")} />
+        <CardKpi
+          classeTamanhoValor={TAMANHO_VALOR_FINANCEIRO}
+          label="Receita líquida"
+          value={receita(t.receita)}
+          pct={null}
+          legenda={legendaReceita(t.receitaSemCategoria > 0 ? `sem categoria ${formatarMoeda(t.receitaSemCategoria)}` : "valor pago que entrou na conta")}
+        />
         <CardKpi classeTamanhoValor={TAMANHO_VALOR_FINANCEIRO} label="liquidado time comercial" value={receita(t.receitaComercial)} pct={null} legenda={legendaReceita("vendas novas")} />
         <CardKpi classeTamanhoValor={TAMANHO_VALOR_FINANCEIRO} label="liquidado da base" value={receita(t.receitaBase)} pct={null} legenda={legendaReceita("mensalidades e upsell")} />
-        <CardKpi classeTamanhoValor={TAMANHO_VALOR_FINANCEIRO} label="Acumulado do ano" value={formatarMoeda(ano.faturamento)} pct={null} legenda={`liquidado ano ${formatarMoeda(ano.receita)}`} />
+        <CardKpi
+          classeTamanhoValor={TAMANHO_VALOR_FINANCEIRO}
+          label="Acumulado do ano"
+          value={ano.faturamento === null ? "—" : formatarMoeda(ano.faturamento)}
+          pct={null}
+          legenda={ano.desde === null ? "sem Valor da venda na planilha" : `liquidado ${formatarMoeda(ano.receita!)} · desde ${mesAbrev(ano.desde)}`}
+        />
       </section>
 
       {/*
@@ -169,7 +183,7 @@ export function Financeiro() {
         <article className="glass-panel flex min-w-0 flex-col gap-4 rounded-[24px] px-[21px] pb-3 pt-[19px] lg:col-span-2">
           <GraficoLinhasFinanceiro
             titulo="Faturamento"
-            series={[{ rotulo: "Faturamento", valores: serie.map((p) => p.faturamento), cor: "brand" }]}
+            series={[{ rotulo: "Faturamento", valores: serie.map((p) => p.faturamento ?? 0), cor: "brand" }]}
             piso={1_000_000}
             multiploTeto={250_000}
           />
@@ -191,9 +205,9 @@ export function Financeiro() {
           colunaRotulo="Canal"
           linhas={porCanal}
           colunas={[
-            { titulo: "Faturamento", valor: (l) => formatarMoeda(l.faturamento) },
-            { titulo: "Nº vendas", valor: (l) => formatarNumero(l.vendas) },
-            { titulo: "% do faturamento", valor: (l) => formatarPercentual(l.faturamento, totalCanal.faturamento) },
+            { titulo: "Faturamento", valor: (l) => receita(l.faturamento) },
+            { titulo: "Nº vendas", valor: (l) => contagem(l.vendas) },
+            { titulo: "% do faturamento", valor: (l) => (recebimentosPorMes ? formatarPercentual(l.faturamento, totalCanal.faturamento) : "—") },
           ]}
           total={totalCanal}
           tamanho="compacto"
@@ -218,8 +232,8 @@ export function Financeiro() {
           colunaRotulo="Produto"
           linhas={porProduto}
           colunas={[
-            { titulo: "Faturamento", valor: (l) => formatarMoeda(l.faturamento) },
-            { titulo: "Nº vendas", valor: (l) => formatarNumero(l.vendas) },
+            { titulo: "Faturamento", valor: (l) => receita(l.faturamento) },
+            { titulo: "Nº vendas", valor: (l) => contagem(l.vendas) },
             { titulo: "Receita líquida", valor: (l) => receita(l.receita) },
           ]}
           total={totalProduto}

@@ -259,6 +259,28 @@ it("com nota em card, as etapas vão de 30% a 90% da largura e a nota usa a meta
   expect(nota.classList.contains("sm:max-w-[200px]")).toBe(false);
 });
 
+it("nota em card com manterCentro fica ao lado da etapa e as etapas continuam centralizadas", () => {
+  const etapas: EtapaFunil[] = [
+    { rotulo: "A", valor: 100, passagem: { taxa: 0.5, texto: "aceitaram" } },
+    { rotulo: "B", valor: 50, passagem: { taxa: 0.2, texto: "abordados" } },
+    { rotulo: "C", valor: 10 },
+  ];
+  const lateral = { rotulo: "Almoços pagos", texto: "Almoços: 12", aoLadoDe: 1, formato: "card" as const, manterCentro: true };
+
+  render(<FunilBarras titulo="Funil" etapas={etapas} lateral={lateral} conversaoTotal={null} rotuloNoCanto />);
+
+  const [, segundo] = within(screen.getByRole("list", { name: "Funil" })).getAllByRole("listitem");
+  expect(segundo.querySelector("[data-nota-lateral]")?.textContent).toContain("Almoços: 12");
+  expect(segundo.querySelector("[data-conector]")?.classList.contains("border-dashed")).toBe(true);
+  for (const elemento of Array.from(document.querySelectorAll<HTMLElement>("[data-linha-etapa], [data-entre-etapas]"))) {
+    expect(elemento.classList.contains("sm:ml-[30%]")).toBe(false);
+    expect(elemento.classList.contains("sm:mr-[10%]")).toBe(false);
+  }
+  for (const linha of Array.from(document.querySelectorAll<HTMLElement>("[data-linha-etapa]"))) {
+    expect(linha.classList.contains("mx-auto")).toBe(true);
+  }
+});
+
 it("sem nota em card, as etapas continuam centralizadas", () => {
   const etapas: EtapaFunil[] = [
     { rotulo: "A", valor: 100, passagem: { taxa: 0.5, texto: "aceitaram" } },
@@ -271,4 +293,22 @@ it("sem nota em card, as etapas continuam centralizadas", () => {
     expect(linha.classList.contains("mx-auto")).toBe(true);
     expect(linha.classList.contains("sm:ml-[30%]")).toBe(false);
   }
+});
+
+it("rodape fica no canto inferior direito do card do funil; sem rodape, nada", () => {
+  const etapas: EtapaFunil[] = [{ rotulo: "A", valor: 1 }];
+
+  render(<FunilBarras titulo="Funil" etapas={etapas} conversaoTotal={null} rodape="Inscritos: 340" />);
+
+  const rodape = document.querySelector<HTMLElement>("[data-rodape-funil]") as HTMLElement;
+  const cardFunil = document.querySelector<HTMLElement>("[data-funil-card]") as HTMLElement;
+  expect(rodape.textContent).toBe("Inscritos: 340");
+  expect(cardFunil.contains(rodape)).toBe(true);
+  expect(cardFunil.lastElementChild).toBe(rodape);
+  expect(rodape.classList.contains("text-right")).toBe(true);
+
+  cleanup();
+
+  render(<FunilBarras titulo="Funil" etapas={etapas} conversaoTotal={null} />);
+  expect(document.querySelector("[data-rodape-funil]")).toBeNull();
 });

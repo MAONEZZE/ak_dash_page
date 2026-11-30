@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buscarFunilSdr } from "../src/lib/api";
@@ -40,12 +40,17 @@ const RESPOSTA: RespostaFunilSdr = {
       media_necessaria: { valor: null, unidade: "dia", situacao: "meta_batida" },
     }),
   ],
-  funil: { numeros_captados: 189, indicacoes: 11, oportunidades: 200, abordados: 150, respondidos: 60, inscritos: 19 },
+  funis: {
+    geral: { numeros_captados: 189, indicacoes: 11, oportunidades: 200, abordados: 150, respondidos: 60, inscritos: 19 },
+    linkedin: { numeros_captados: 120, indicacoes: 0, oportunidades: 120, abordados: 90, respondidos: 40, inscritos: 12 },
+    instagram: { numeros_captados: 69, indicacoes: 0, oportunidades: 69, abordados: 50, respondidos: 15, inscritos: 5 },
+    indicacao: { numeros_captados: 0, indicacoes: 11, oportunidades: 11, abordados: 10, respondidos: 5, inscritos: 2 },
+  },
   sdrs: [
     { id_user: "11", nome: "Juca", imagem_url: null, metricas: JUCA, meta_inscricoes: 44, serie: [{ data: "2026-11-03", metricas: JUCA }] },
     { id_user: "14", nome: "Jennifer", imagem_url: null, metricas: JENNIFER, meta_inscricoes: null, serie: [] },
   ],
-  evento: { id: "e1", titulo: "Confraria Akeel SP", data: "2026-11-20T22:00:00", inscritos: 39, inscritos_periodo: 12, aprovados: 30, pendentes: 9, rejeitados: 3, capacidade: 80, meta_velocimetro: 80, almocos_pagos: 3 },
+  evento: { id: "e1", titulo: "Confraria Akeel SP", data: "2026-11-20T22:00:00", inscritos: 42, inscritos_periodo: 12, aprovados: 30, pendentes: 9, rejeitados: 3, capacidade: 80, meta_velocimetro: 80 },
 };
 
 vi.mock("../src/lib/api", () => ({ buscarFunilSdr: vi.fn(async () => RESPOSTA) }));
@@ -78,15 +83,15 @@ it("com um evento escolhido no filtro, busca o funil de SDR com os números dele
 it("velocímetro mostra os inscritos da próxima Confraria contra a capacidade, com título e data do evento", async () => {
   renderizar();
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  // Fixo: todos os inscritos do evento (aprovados + pendentes), não só os do período.
-  expect(velocimetro.getAttribute("aria-valuenow")).toBe("39");
+  // Fixo: todos os inscritos do evento (pendentes + aprovados + rejeitados), não só os do período.
+  expect(velocimetro.getAttribute("aria-valuenow")).toBe("42");
   expect(velocimetro.getAttribute("aria-valuemax")).toBe("80");
   expect(velocimetro.textContent).toContain("Confraria Akeel SP");
   // 22:00 UTC = 19:00 em São Paulo.
   expect(velocimetro.textContent).toContain("20/11 · 19:00");
 });
 
-it("velocímetro mostra o total de inscritos do evento no SED (aprovados + pendentes) contra a capacidade, fixo em qualquer filtro", async () => {
+it("velocímetro mostra o total de inscritos do evento no SED (pendentes + aprovados + rejeitados) contra a capacidade, fixo em qualquer filtro", async () => {
   vi.mocked(buscarFunilSdr).mockResolvedValueOnce({
     ...RESPOSTA,
     periodo: { granularidade: "dia", inicio: "2026-11-17", fim: "2026-11-17" },
@@ -94,7 +99,7 @@ it("velocímetro mostra o total de inscritos do evento no SED (aprovados + pende
   });
   renderizar("/funil-sdr?granularidade=dia&periodo=2026-11-17");
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  expect(velocimetro.getAttribute("aria-valuenow")).toBe("39");
+  expect(velocimetro.getAttribute("aria-valuenow")).toBe("42");
   expect(velocimetro.getAttribute("aria-valuemax")).toBe("80");
 });
 
@@ -148,21 +153,20 @@ it("velocímetros dos SDRs piscam na cor do atingimento; sem meta não piscam", 
   ]);
 });
 
-it("na mesma linha dos velocímetros: almoços pagos e o total de inscrições do evento (somatório fixo)", async () => {
+it("linha dos velocímetros dos SDRs não tem cards de Almoços Pagos nem de Inscrições Realizadas", async () => {
   renderizar();
-  const bloco = await screen.findByRole("region", { name: "Inscrições por SDR e do evento" });
-  expect(bloco.children).toHaveLength(4);
-  const cards = [...bloco.querySelectorAll("article")].map((c) => c.textContent ?? "");
-  expect(cards).toEqual(["Almoços Pagos3", "Inscrições Realizadassomatório fixo39"]);
-  expect(bloco.textContent).not.toContain("Pendentes");
+  await screen.findByRole("meter", { name: "Inscrições Realizadas" });
+  const bloco = screen.getByRole("region", { name: "Inscrições por SDR e do evento" });
+  expect(within(bloco).queryByText("Almoços Pagos")).toBeNull();
+  expect(within(bloco).queryByText("somatório fixo")).toBeNull();
+  expect(within(bloco).getAllByRole("meter")).toHaveLength(2);
 });
 
-it("sem evento somem os cards do evento; SDR sem linha no período mostra 0", async () => {
+it("SDR sem linha no período mostra 0", async () => {
   vi.mocked(buscarFunilSdr).mockResolvedValueOnce({ ...RESPOSTA, evento: null, sdrs: RESPOSTA.sdrs.slice(0, 1) });
   renderizar();
   const bloco = await screen.findByRole("region", { name: "Inscrições por SDR e do evento" });
   expect(within(bloco).getAllByRole("meter").map((m) => m.getAttribute("aria-valuenow"))).toEqual(["10", "0"]);
-  expect(bloco.querySelectorAll("article")).toHaveLength(0);
 });
 
 it("tabela tem uma linha por SDR e o TOTAL", async () => {
@@ -201,4 +205,29 @@ it("Oportunidades mostra a composição: números captados + indicações", asyn
   expect(oportunidades.querySelector("[data-marca-nota]")?.textContent).toBe("*");
   // A composição vai como nota no rodapé do card, não dentro do funil.
   expect(document.querySelector("[data-nota-rodape]")?.textContent).toBe("* Oportunidades: 189 números + 11 indicações");
+});
+
+it("abas de origem trocam o funil: Geral por padrão, LinkedIn, Instagram e Indicação", async () => {
+  renderizar();
+  const abas = await screen.findByRole("tablist", { name: "Origem do funil" });
+  const valoresFunil = () =>
+    within(screen.getByRole("list", { name: "Funil SDR" }))
+      .getAllByRole("listitem")
+      .map((e) => Number(e.querySelector("[data-segmento]")?.textContent?.match(/\d+$/)?.[0]));
+
+  expect(within(abas).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Geral", "LinkedIn", "Instagram", "Indicação"]);
+  expect(screen.getByRole("tab", { name: "Geral" }).getAttribute("aria-selected")).toBe("true");
+  expect(valoresFunil()).toEqual([200, 150, 60, 19]);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Instagram" }));
+  expect(screen.getByRole("tab", { name: "Instagram" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("tab", { name: "Geral" }).getAttribute("aria-selected")).toBe("false");
+  expect(valoresFunil()).toEqual([69, 50, 15, 5]);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Indicação" }));
+  expect(valoresFunil()).toEqual([11, 10, 5, 2]);
+  // A nota de composição só aparece no Geral.
+  expect(document.body.textContent).not.toContain("números + ");
+  // A troca de aba não refaz a busca.
+  expect(buscarFunilSdr).toHaveBeenCalledTimes(1);
 });

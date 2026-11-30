@@ -1,4 +1,5 @@
 import { formatarNumero } from "../lib/formato";
+import { Avatar } from "./Avatar";
 
 /** A largura do trilho da barra é 120% da meta. */
 const TETO_DA_BARRA = 1.2;
@@ -13,6 +14,7 @@ export interface ItemRanking {
   valor: number;
   valorHoje: number;
   meta: number | null;
+  imagemUrl?: string | null;
 }
 
 /**
@@ -34,6 +36,8 @@ export function diasUteisDecorridos(inicio: string, fim: string, agora: Date): {
   }
   return { decorridos, total };
 }
+
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 function capitalizar(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
@@ -110,6 +114,7 @@ function LinhaRanking({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Posicao posicao={posicao} />
+          <Avatar nome={item.nome} imagemUrl={item.imagemUrl ?? null} tamanho={52} />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-[36px] font-medium leading-tight">{item.nome}</span>
           </div>
@@ -201,7 +206,6 @@ export function RankingMeta({
   const ordenados = [...itens].sort((a, b) => b.valor - a.valor);
   const metaDoMes = ordenados.reduce((soma, i) => soma + (i.meta ?? 0), 0);
   const { decorridos, total } = janela ? diasUteisDecorridos(janela.inicio, janela.fim, agora) : { decorridos: 0, total: 0 };
-  const rotuloMeta = janela ? `Meta até ${janela.fim.slice(8, 10)}/${janela.fim.slice(5, 7)}:` : "Meta:";
   // Até 2 pessoas, tamanho cheio; com mais, tudo encolhe na proporção 2 ÷ pessoas para caber no card.
   const escala = Math.min(1, 2 / Math.max(ordenados.length, 1));
 
@@ -217,8 +221,13 @@ export function RankingMeta({
           <h2 className="text-[40px] font-semibold">{titulo}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[24px] text-muted">
+          {janela && (
+            <span data-periodo className="rounded-full bg-track px-2.5 py-0.5 font-semibold">
+              {`${ddmm(janela.inicio)} - ${ddmm(janela.fim)}`}
+            </span>
+          )}
           <span>
-            {rotuloMeta} <strong>{formatarNumero(metaDoMes)}</strong>
+            Meta: <strong>{formatarNumero(metaDoMes)}</strong>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="flex items-center gap-1"><Bolinha cor={VERDE_ESCURO} /> Acumulado do período</span>

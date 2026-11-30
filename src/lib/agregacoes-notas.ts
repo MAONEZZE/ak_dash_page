@@ -1,9 +1,10 @@
-/** Cálculos da página Financeiro sobre as notas das abas NFS (ver docs/plans/financeiro-nfs.md). Receita = valor_pago pelo mês da aba; faturamento = valor_venda e nº de vendas pela data_referencia. */
+/**
+ * Cálculos da página Financeiro sobre as notas das abas NFS (ver docs/plans/financeiro-nfs.md).
+ * Tudo pelo mês da aba (decisão de 30/11/2026): faturamento = soma do valor_venda, receita = soma do
+ * valor_pago, nº de vendas = linhas da aba. Faturamento é null quando nenhuma nota do recorte tem
+ * valor_venda (as abas de jul–out/2026 não têm a coluna).
+ */
 import type { NotaFinanceiro } from "./tipos-api";
-
-export function ehVenda(n: NotaFinanceiro): boolean {
-  return n.categoria === "venda nova" || n.categoria === "upsell";
-}
 
 /** Meses AAAA-MM tocados por `inicio..fim` (AAAA-MM-DD), na ordem, cruzando a virada do ano se preciso. */
 export function mesesDoPeriodo(inicio: string, fim: string): string[] {
@@ -25,47 +26,45 @@ export function mesesDoPeriodo(inicio: string, fim: string): string[] {
   return meses;
 }
 
-function naData(n: NotaFinanceiro, inicio: string, fim: string): boolean {
-  return n.data_referencia >= inicio && n.data_referencia <= fim;
+function notasDosMeses(notas: NotaFinanceiro[], inicio: string, fim: string): NotaFinanceiro[] {
+  const meses = new Set(mesesDoPeriodo(inicio, fim));
+  return notas.filter((n) => meses.has(n.mes));
+}
+
+/** Soma do valor_venda; null quando nenhuma nota tem o valor. */
+function somaVenda(notas: NotaFinanceiro[]): number | null {
+  const comVenda = notas.filter((n) => n.valor_venda !== null);
+  return comVenda.length === 0 ? null : comVenda.reduce((acc, n) => acc + n.valor_venda!, 0);
 }
 
 export interface TotaisFinanceiro {
-  faturamento: number;
+  faturamento: number | null;
   vendas: number;
   ticketMedio: number | null;
   receita: number;
   receitaComercial: number;
   receitaBase: number;
+  receitaSemCategoria: number;
 }
 
 export function totaisDoPeriodo(notas: NotaFinanceiro[], inicio: string, fim: string): TotaisFinanceiro {
-  const doPeriodo = notas.filter((n) => naData(n, inicio, fim));
-  const faturamento = doPeriodo.reduce((acc, n) => acc + n.valor_venda, 0);
-  const vendas = doPeriodo.filter(ehVenda).length;
-
-  const meses = new Set(mesesDoPeriodo(inicio, fim));
-  const recebidasNoPeriodo = notas.filter((n) => meses.has(n.mes));
-  const somaPago = (filtro: (n: NotaFinanceiro) => boolean) => recebidasNoPeriodo.filter(filtro).reduce((acc, n) => acc + n.valor_pago, 0);
+  const doPeriodo = notasDosMeses(notas, inicio, fim);
+  const faturamento = somaVenda(doPeriodo);
+  const vendas = doPeriodo.length;
+  const somaPago = (filtro: (n: NotaFinanceiro) => boolean) => doPeriodo.filter(filtro).reduce((acc, n) => acc + n.valor_pago, 0);
 
   return {
     faturamento,
     vendas,
-    ticketMedio: vendas > 0 ? faturamento / vendas : null,
+    ticketMedio: faturamento !== null && vendas > 0 ? faturamento / vendas : null,
     receita: somaPago(() => true),
     receitaComercial: somaPago((n) => n.categoria === "venda nova"),
     receitaBase: somaPago((n) => n.categoria === "mensalidade cliente" || n.categoria === "upsell"),
+    receitaSemCategoria: somaPago((n) => n.categoria === null),
   };
 }
 
-export interface PontoSerieMensal {
-  mes: string;
-  faturamento: number;
-  receita: number;
-  receitaComercial: number;
-  receitaBase: number;
-  vendas: number;
-  ticketMedio: number | null;
-}
+export type PontoSerieMensal = { mes: string } & TotaisFinanceiro;
 
 export function serieMensal(notas: NotaFinanceiro[], ano: string): PontoSerieMensal[] {
   const pontos: PontoSerieMensal[] = [];
@@ -77,24 +76,33 @@ export function serieMensal(notas: NotaFinanceiro[], ano: string): PontoSerieMen
 }
 
 export function totalSerie(pontos: PontoSerieMensal[]): PontoSerieMensal {
-  const soma = (campo: "faturamento" | "receita" | "receitaComercial" | "receitaBase" | "vendas") =>
-    pontos.reduce((acc, p) => acc + p[campo], 0);
-  const faturamento = soma("faturamento");
-  const vendas = soma("vendas");
+  const soma = (lista: PontoSerieMensal[], campo: "receita" | "receitaComercial" | "receitaBase" | "receitaSemCategoria" | "vendas") =>
+    lista.reduce((acc, p) => acc + p[campo], 0);
+  // O ticket do total só olha os meses com faturamento: linha de mês sem Valor da venda não entra no divisor.
+  const comFaturamento = pontos.filter((p) => p.faturamento !== null);
+  const faturamento = comFaturamento.length === 0 ? null : comFaturamento.reduce((acc, p) => acc + p.faturamento!, 0);
+  const vendasComFaturamento = soma(comFaturamento, "vendas");
   return {
     mes: "total",
     faturamento,
-    receita: soma("receita"),
-    receitaComercial: soma("receitaComercial"),
-    receitaBase: soma("receitaBase"),
-    vendas,
-    ticketMedio: vendas > 0 ? faturamento / vendas : null,
+    receita: soma(pontos, "receita"),
+    receitaComercial: soma(pontos, "receitaComercial"),
+    receitaBase: soma(pontos, "receitaBase"),
+    receitaSemCategoria: soma(pontos, "receitaSemCategoria"),
+    vendas: soma(pontos, "vendas"),
+    ticketMedio: faturamento !== null && vendasComFaturamento > 0 ? faturamento / vendasComFaturamento : null,
   };
 }
 
-export function acumuladoDoAno(notas: NotaFinanceiro[], ano: string): { faturamento: number; receita: number } {
-  const t = totaisDoPeriodo(notas, `${ano}-01-01`, `${ano}-12-31`);
-  return { faturamento: t.faturamento, receita: t.receita };
+/**
+ * Acumulado do ano: faturamento e liquidado a partir do primeiro mês do ano com Valor da venda
+ * (nov/2026 hoje), para os dois números cobrirem o mesmo período. `desde` é esse mês (AAAA-MM).
+ */
+export function acumuladoDoAno(notas: NotaFinanceiro[], ano: string): { desde: string | null; faturamento: number | null; receita: number | null } {
+  const desde = serieMensal(notas, ano).find((p) => p.faturamento !== null)?.mes ?? null;
+  if (desde === null) return { desde: null, faturamento: null, receita: null };
+  const t = totaisDoPeriodo(notas, `${desde}-01`, `${ano}-12-31`);
+  return { desde, faturamento: t.faturamento, receita: t.receita };
 }
 
 export interface LinhaAgrupada {
@@ -138,13 +146,13 @@ function agrupar(canonicos: ItemCanonico[], contribuicoes: LinhaAgrupada[], acei
   return [...canonicos.map((c) => porChave.get(c.chave)!), ...extras.map((chave) => porChave.get(chave)!)];
 }
 
-/** Por canal: só notas com data_referencia em `inicio..fim`; faturamento e vendas da data. */
+/** Por canal: notas das abas dos meses de `inicio..fim`; faturamento e nº de linhas. */
 export function agruparPorCanal(notas: NotaFinanceiro[], inicio: string, fim: string): LinhaAgrupada[] {
-  const contribuicoes = notas.filter((n) => naData(n, inicio, fim)).map((n) => ({
+  const contribuicoes = notasDosMeses(notas, inicio, fim).map((n) => ({
     chave: n.canal ?? "__sem_canal__",
     rotulo: n.canal ?? "Sem canal",
-    vendas: ehVenda(n) ? 1 : 0,
-    faturamento: n.valor_venda,
+    vendas: 1,
+    faturamento: n.valor_venda ?? 0,
     receita: 0,
   }));
   return agrupar(CANAIS_CANONICOS, contribuicoes, true);
@@ -154,8 +162,7 @@ export const FORMAS_CANONICAS: ItemCanonico[] = ["PIX", "Cartão", "Boleto"].map
 
 /** Por forma de pagamento: receita (valor_pago) das notas cujo mês da aba cai em `inicio..fim`. "Outros" só aparece com valor. */
 export function agruparPorForma(notas: NotaFinanceiro[], inicio: string, fim: string): LinhaAgrupada[] {
-  const meses = new Set(mesesDoPeriodo(inicio, fim));
-  const contribuicoes = notas.filter((n) => meses.has(n.mes)).map((n) => ({
+  const contribuicoes = notasDosMeses(notas, inicio, fim).map((n) => ({
     chave: n.forma_pagamento,
     rotulo: n.forma_pagamento,
     vendas: 0,
@@ -167,23 +174,11 @@ export function agruparPorForma(notas: NotaFinanceiro[], inicio: string, fim: st
 
 export const PRODUTOS_CANONICOS: ItemCanonico[] = ["Ativação", "Tração", "Aceleração", "The Green House"].map((c) => ({ chave: c, rotulo: c }));
 
-/** Por produto: faturamento e vendas pela data_referencia, receita pelo mês da aba. Só os produtos canônicos saem; notas sem produto são ignoradas. */
+/** Por produto, pelo mês da aba: faturamento, nº de linhas e receita. Só os produtos canônicos saem; notas sem produto são ignoradas. */
 export function agruparPorProduto(notas: NotaFinanceiro[], inicio: string, fim: string): LinhaAgrupada[] {
-  const meses = new Set(mesesDoPeriodo(inicio, fim));
-  const contribuicoes = notas.flatMap((n) => {
-    const produto = n.produto;
-    if (produto === null) return [];
-    const dentroDaData = naData(n, inicio, fim);
-    const noMes = meses.has(n.mes);
-    if (!dentroDaData && !noMes) return [];
-    return [{
-      chave: produto,
-      rotulo: produto,
-      vendas: dentroDaData && ehVenda(n) ? 1 : 0,
-      faturamento: dentroDaData ? n.valor_venda : 0,
-      receita: noMes ? n.valor_pago : 0,
-    }];
-  });
+  const contribuicoes = notasDosMeses(notas, inicio, fim).flatMap((n) =>
+    n.produto === null ? [] : [{ chave: n.produto, rotulo: n.produto, vendas: 1, faturamento: n.valor_venda ?? 0, receita: n.valor_pago }],
+  );
   return agrupar(PRODUTOS_CANONICOS, contribuicoes, false);
 }
 

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { AvisoFontes } from "../componentes/AvisoFontes";
 import { Avatar } from "../componentes/Avatar";
 import { CardEsqueleto } from "../componentes/CardEsqueleto";
-import { CardKpi } from "../componentes/CardKpi";
 import { FunilBarras, type EtapaFunil } from "../componentes/FunilBarras";
 import { GraficoContasFunil } from "../componentes/GraficoContasFunil";
 import { TabelaContasFunil } from "../componentes/TabelaContasFunil";
@@ -16,13 +15,22 @@ import { useEventoSelecionado } from "../componentes/PillEvento";
 import { useFiltrosAtuais } from "../lib/periodo";
 import {
   METRICAS_SDR_FUNIL,
+  ORIGENS_FUNIL_SDR,
   type EtapasFunilSdr,
   type MetricaSdrFunil,
   type MetricasSdrFunil,
+  type OrigemFunilSdr,
   type RespostaFunilSdr,
 } from "../lib/tipos-api";
 
 const INTERVALO_AUTO_REFRESH_MS = 60_000;
+
+const ROTULOS_ORIGEM: Record<OrigemFunilSdr, string> = {
+  geral: "Geral",
+  linkedin: "LinkedIn",
+  instagram: "Instagram",
+  indicacao: "Indicação",
+};
 
 /** Colunas das abas por pessoa da planilha de SDRs, na ordem delas. */
 const METRICAS_SDR: { chave: MetricaSdrFunil; rotulo: string }[] = [
@@ -107,6 +115,7 @@ export function FunilSdr() {
   });
   const [atualizadoEm, setAtualizadoEm] = useState<Date>(new Date());
   const [atualizando, setAtualizando] = useState(false);
+  const [origem, setOrigem] = useState<OrigemFunilSdr>("geral");
   const { registrar } = useAtualizacao();
 
   // No `catch`, mantém o `dado` já carregado: um refresh que falhou não apaga a tela.
@@ -157,6 +166,7 @@ export function FunilSdr() {
     );
   }
 
+  const funil = dado.funis[origem];
   const cardsSdr = SDRS_COM_CARD.map((nome) => ({
     nome,
     sdr: dado.sdrs.find(
@@ -177,17 +187,37 @@ export function FunilSdr() {
         <FunilBarras
           titulo="Funil SDR"
           rotuloNoCanto
-          etapas={etapasSdr(dado.funil)}
-          conversaoTotal={razao(dado.funil.inscritos, dado.funil.oportunidades)}
-          lateral={{
-            rotulo: "Oportunidades",
-            texto: `${formatarNumero(dado.funil.numeros_captados)} números + ${formatarNumero(dado.funil.indicacoes)} indicações`,
-            aoLadoDe: 0,
-          }}
+          etapas={etapasSdr(funil)}
+          conversaoTotal={razao(funil.inscritos, funil.oportunidades)}
+          lateral={
+            origem === "geral"
+              ? {
+                  rotulo: "Oportunidades",
+                  texto: `${formatarNumero(funil.numeros_captados)} números + ${formatarNumero(funil.indicacoes)} indicações`,
+                  aoLadoDe: 0,
+                }
+              : undefined
+          }
+          extraCabecalho={
+            <div role="tablist" aria-label="Origem do funil" className="flex flex-wrap gap-1.5">
+              {ORIGENS_FUNIL_SDR.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  role="tab"
+                  aria-selected={o === origem}
+                  onClick={() => setOrigem(o)}
+                  className={`rounded-full px-3 py-1 text-[13px] font-semibold ${o === origem ? "bg-brand text-surface" : "bg-track text-muted"}`}
+                >
+                  {ROTULOS_ORIGEM[o]}
+                </button>
+              ))}
+            </div>
+          }
           aoLado={
             <Velocimetro
               rotulo="Inscrições Realizadas"
-              // Fixo, fora do filtro de data: total do evento no SED (aprovados + pendentes) contra a capacidade.
+              // Fixo, fora do filtro de data: total do evento no SED (pendentes + aprovados + rejeitados) contra a capacidade.
               valor={dado.evento?.inscritos ?? 0}
               meta={dado.evento?.capacidade ?? null}
               fonte={
@@ -222,21 +252,6 @@ export function FunilSdr() {
             meta={sdr?.meta_inscricoes ?? null}
           />
         ))}
-        {dado.evento && (
-          <>
-            <CardKpi
-              valorCentral
-              label="Almoços Pagos"
-              value={formatarNumero(dado.evento.almocos_pagos)}
-            />
-            <CardKpi
-              valorCentral
-              label="Inscrições Realizadas"
-              subtitulo="somatório fixo"
-              value={formatarNumero(dado.evento.inscritos)}
-            />
-          </>
-        )}
       </section>
       <TabelaContasFunil
         titulo="Por SDR"

@@ -54,7 +54,7 @@ describe("RankingMeta", () => {
   it("header traz a meta do mês do time e o badge informado", () => {
     renderizar([item("Ana", 30, 0, 47), item("Bia", 10, 0, 41)]);
 
-    expect(screen.getByText("Meta até 30/11:").textContent).toContain("88");
+    expect(screen.getByText("Meta:").textContent).toContain("88");
     expect(document.querySelector("[data-total-geral]")?.textContent).toBe("57 inscritos");
   });
 
@@ -111,7 +111,7 @@ describe("RankingMeta", () => {
     expect(diasUteisDecorridos("2026-12-01", "2026-12-31", AGORA)).toEqual({ decorridos: 0, total: 23 });
   });
 
-  it("com janela até a véspera do evento, o cabeçalho mostra o fim dela", () => {
+  it("cabeçalho mostra o início e o fim da janela e a meta sem data", () => {
     render(
       <RankingMeta
         titulo="Ranking Seller"
@@ -125,7 +125,25 @@ describe("RankingMeta", () => {
       />,
     );
 
-    expect(screen.getByText("Meta até 25/11:")).toBeTruthy();
+    expect(document.querySelector("[data-periodo]")?.textContent).toBe("01/11 - 25/11");
+    expect(screen.getByText("Meta:")).toBeTruthy();
+    expect(screen.queryByText(/Meta até/)).toBeNull();
+    cleanup();
+
+    render(
+      <RankingMeta
+        titulo="Ranking Seller"
+        rotuloLista="Ranking Seller"
+        itens={[item("Ana", 30)]}
+        janela={null}
+        unidade={{ singular: "venda", plural: "vendas" }}
+        legendaHoje="Vendas de hoje"
+        vazio="Nenhum seller ativo."
+        agora={AGORA}
+      />,
+    );
+
+    expect(document.querySelector("[data-periodo]")).toBeNull();
   });
 
   it("mostra aviso quando não há SDR ativo", () => {
@@ -138,7 +156,7 @@ describe("RankingMeta", () => {
     renderizar([item("Ana", 30, 2), item("Bia", 12), item("Caio", 5), item("Duda", 1)]);
 
     expect(screen.getByRole("heading", { level: 2 }).classList.contains("text-[40px]")).toBe(true);
-    expect(screen.getByText("Meta até 30/11:").parentElement?.classList.contains("text-[24px]")).toBe(true);
+    expect(screen.getByText("Meta:").parentElement?.classList.contains("text-[24px]")).toBe(true);
     expect(document.querySelector("header svg")?.getAttribute("width")).toBe("44");
 
     const [ana] = screen.getAllByRole("listitem");
@@ -192,5 +210,22 @@ describe("RankingMeta", () => {
 
     expect(screen.getByText("Acumulado do período")).toBeTruthy();
     expect(screen.queryByText("Acumulado do mês")).toBeNull();
+  });
+
+  it("cada linha mostra medalha, foto e nome, nessa ordem; sem foto, a inicial", () => {
+    renderizar([{ ...item("Ana", 30), imagemUrl: "ana.png" }, item("Bia", 10)]);
+
+    const ana = document.querySelector('[data-item="ana"]') as HTMLElement;
+    const medalha = ana.querySelector("[data-posicao]") as HTMLElement;
+    const foto = ana.querySelector("img") as HTMLImageElement;
+    const nome = within(ana).getByText("Ana");
+    expect(foto.getAttribute("src")).toBe("ana.png");
+    expect(foto.style.width).toBe("52px");
+    expect(medalha.compareDocumentPosition(foto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(foto.compareDocumentPosition(nome) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const bia = document.querySelector('[data-item="bia"]') as HTMLElement;
+    expect(bia.querySelector("img")).toBeNull();
+    expect(within(bia).getByText("B")).toBeTruthy();
   });
 });

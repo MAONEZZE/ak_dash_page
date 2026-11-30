@@ -240,13 +240,13 @@ describe("página Time — grade", () => {
   it("ranking sozinho tem a altura de um card de pessoa; dois ou mais dividem as duas linhas", async () => {
     montar("/time?squad=closer");
     const sozinho = await screen.findByRole("complementary", { name: "Rankings do time" });
-    expect(sozinho.className).toContain("min-[1201px]:h-[var(--card-h)]");
-    expect(sozinho.className).not.toContain("min-[1201px]:h-[calc(var(--card-h)*2+12px)]");
+    expect(sozinho.className).toContain("tela-1201:h-[var(--card-h)]");
+    expect(sozinho.className).not.toContain("tela-1201:h-[calc(var(--card-h)*2+12px)]");
     cleanup();
 
     montar("/time?squad=sdr,closer");
     const dois = await screen.findByRole("complementary", { name: "Rankings do time" });
-    expect(dois.className).toContain("min-[1201px]:h-[calc(var(--card-h)*2+12px)]");
+    expect(dois.className).toContain("tela-1201:h-[calc(var(--card-h)*2+12px)]");
   });
 
   it("layout desktop reserva uma coluna sticky aos rankings e mantém o fluxo no mobile", async () => {
@@ -256,14 +256,14 @@ describe("página Time — grade", () => {
     const wrapper = time.parentElement as HTMLElement;
 
     expect(wrapper).toBe(rankings.parentElement);
-    expect(wrapper.className).toContain("min-[1201px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]");
-    expect(time.className).toContain("min-[1201px]:grid-cols-2");
-    expect(time.className).not.toContain("min-[1201px]:grid-cols-3");
+    expect(wrapper.className).toContain("tela-1201:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]");
+    expect(time.className).toContain("tela-1201:grid-cols-2");
+    expect(time.className).not.toContain("tela-1201:grid-cols-3");
     expect([...wrapper.children].indexOf(time)).toBeLessThan([...wrapper.children].indexOf(rankings));
-    expect(rankings.className).toContain("min-[1201px]:sticky");
-    expect(rankings.className).toContain("min-[1201px]:top-0");
-    expect(rankings.className).toContain("min-[1201px]:h-[calc(var(--card-h)*2+12px)]");
-    expect(rankings.className).toContain("min-[1201px]:min-h-0");
+    expect(rankings.className).toContain("tela-1201:sticky");
+    expect(rankings.className).toContain("tela-1201:top-0");
+    expect(rankings.className).toContain("tela-1201:h-[calc(var(--card-h)*2+12px)]");
+    expect(rankings.className).toContain("tela-1201:min-h-0");
     expect(rankings.classList.contains("sticky")).toBe(false);
     expect(rankings.classList.contains("top-0")).toBe(false);
 
@@ -271,7 +271,7 @@ describe("página Time — grade", () => {
     expect(podiums).toHaveLength(3);
     for (const podium of podiums) {
       expect(podium.className).toContain("min-h-[320px]");
-      expect(podium.className).toContain("min-[1201px]:min-h-0");
+      expect(podium.className).toContain("tela-1201:min-h-0");
       expect(podium.className).toContain("flex-1");
     }
   });

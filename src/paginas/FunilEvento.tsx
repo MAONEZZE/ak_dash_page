@@ -28,15 +28,11 @@ const TAMANHO_VALOR_EVENTO =
 /**
  * A passagem usa o acumulado: quem está na etapa seguinte ou além ÷ quem está nesta etapa ou além.
  */
-function etapasEvento(
-  f: EtapasFunilEvento,
-  almocosPagos?: number,
-): EtapaFunil[] {
+function etapasEvento(f: EtapasFunilEvento): EtapaFunil[] {
   const etapas: {
     rotulo: string;
     valor: number;
     texto?: string;
-    notaCanto?: string;
   }[] = [
     { rotulo: "Inscritos", valor: f.inscritos, texto: "agendaram onboarding" },
     {
@@ -48,9 +44,6 @@ function etapasEvento(
       rotulo: "Onboarding Realizado",
       valor: f.onboarding_realizado,
       texto: "compareceram",
-      ...(almocosPagos !== undefined && {
-        notaCanto: `almoços: ${formatarNumero(almocosPagos)}`,
-      }),
     },
     { rotulo: "Comparecimento", valor: f.comparecimento, texto: "compraram" },
     { rotulo: "Vendas", valor: f.vendas },
@@ -58,10 +51,9 @@ function etapasEvento(
   const acumulado = etapas.map((_, i) =>
     etapas.slice(i).reduce((soma, e) => soma + e.valor, 0),
   );
-  return etapas.map(({ rotulo, valor, texto, notaCanto }, i) => ({
+  return etapas.map(({ rotulo, valor, texto }, i) => ({
     rotulo,
     valor,
-    notaCanto,
     ...(texto && {
       passagem: { taxa: razao(acumulado[i + 1], acumulado[i]), texto },
     }),
@@ -210,7 +202,19 @@ export function FunilEvento() {
           titulo="Funil do Evento"
           rotuloNoCanto
           preencherAltura
-          etapas={etapasEvento(dado.funil, dado.evento?.almocos_pagos)}
+          etapas={etapasEvento(dado.funil)}
+          lateral={
+            dado.evento
+              ? {
+                  rotulo: "Almoços pagos",
+                  texto: `Almoços: ${formatarNumero(dado.evento.almocos_pagos)}`,
+                  aoLadoDe: 2,
+                  formato: "card",
+                  manterCentro: true,
+                }
+              : undefined
+          }
+          rodape={`Inscritos: ${formatarNumero(base)}`}
           conversaoTotal={razao(dado.funil.vendas, base)}
         />
       </div>

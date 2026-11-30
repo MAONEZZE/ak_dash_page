@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buscarFunilEvento } from "../src/lib/api";
 import { AtualizacaoProvider } from "../src/lib/atualizacao";
+import { formatarNumero } from "../src/lib/formato";
 import type { RespostaFunilEvento } from "../src/lib/tipos-api";
 import { FunilEvento } from "../src/paginas/FunilEvento";
 
@@ -55,7 +56,7 @@ it("funil começa em Inscritos e as passagens usam o acumulado das etapas", asyn
   expect(etapas.map((e) => e.querySelector("[data-segmento]")?.textContent)).toEqual([
     "Inscritos20",
     "Onboarding Agendado3",
-    "Onboarding Realizadoalmoços: 72",
+    "Onboarding Realizado2",
     "Comparecimento0",
     "Vendas0",
   ]);
@@ -65,16 +66,19 @@ it("funil começa em Inscritos e as passagens usam o acumulado das etapas", asyn
   expect(etapas[2].textContent).toContain("0,0% compareceram");
 });
 
-it("etapa Onboarding Realizado mostra os almoços pagos no canto inferior esquerdo", async () => {
+it("almoços pagos num card ligado à etapa Onboarding Realizado e o total do funil no canto do card", async () => {
   renderizar();
   const funil = await screen.findByRole("list", { name: "Funil do Evento" });
   const etapas = within(funil).getAllByRole("listitem");
-  const nota = etapas[2].querySelector<HTMLElement>("[data-segmento] [data-nota-canto]");
-  expect(nota?.textContent).toBe("almoços: 7");
-  expect(nota?.classList.contains("bottom-2")).toBe(true);
-  expect(nota?.classList.contains("text-left")).toBe(true);
-  expect(etapas.filter((e) => e.querySelector("[data-nota-canto]"))).toHaveLength(1);
-  expect(funil.querySelector("[data-nota-lateral]")).toBeNull();
+  const lateral = etapas[2].querySelector<HTMLElement>("[data-nota-lateral]");
+  expect(within(lateral!).getByText(`Almoços: ${formatarNumero(RESPOSTA.evento!.almocos_pagos)}`)).toBeTruthy();
+  expect(funil.querySelector("[data-nota-canto]")).toBeNull();
+  const f = RESPOSTA.funil;
+  const total = f.inscritos + f.onboarding_agendado + f.onboarding_realizado + f.comparecimento + f.vendas;
+  const rodape = document.querySelector<HTMLElement>("[data-rodape-funil]");
+  expect(rodape?.textContent).toBe(`Inscritos: ${formatarNumero(total)}`);
+  const bloco = screen.getByRole("region", { name: "Cards do evento" });
+  expect(within(bloco).getByText("Almoços pagos")).toBeTruthy();
 });
 
 it("conversão do evento é vendas ÷ soma de todas as etapas", async () => {

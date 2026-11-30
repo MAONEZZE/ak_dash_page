@@ -15,23 +15,30 @@ const NOTAS: NotaFinanceiro[] = [
 ];
 
 describe("totaisDoPeriodo", () => {
-  it("totaisDoPeriodo soma faturamento pela data de referência e receita pelo mês da aba", () => {
+  it("soma faturamento e receita pelo mês da aba; ticket = faturamento ÷ todas as linhas da aba", () => {
     expect(totaisDoPeriodo(NOTAS, "2026-09-01", "2026-09-30")).toEqual({
-      faturamento: 88000,
-      vendas: 2,
-      ticketMedio: 44000,
+      faturamento: 80000,
+      vendas: 4,
+      ticketMedio: 20000,
       receita: 20000,
       receitaComercial: 10000,
       receitaBase: 8000,
+      receitaSemCategoria: 2000,
     });
     expect(totaisDoPeriodo([], "2026-09-01", "2026-09-30")).toEqual({
-      faturamento: 0,
+      faturamento: null,
       vendas: 0,
       ticketMedio: null,
       receita: 0,
       receitaComercial: 0,
       receitaBase: 0,
+      receitaSemCategoria: 0,
     });
+  });
+
+  it("aba sem Valor da venda: faturamento e ticket null, receita normal", () => {
+    const julho = [nota({ mes: "2026-07", categoria: "venda nova", valor_pago: 9000, valor_venda: null })];
+    expect(totaisDoPeriodo(julho, "2026-07-01", "2026-07-31")).toMatchObject({ faturamento: null, vendas: 1, ticketMedio: null, receita: 9000, receitaComercial: 9000 });
   });
 });
 
@@ -47,17 +54,27 @@ describe("serieMensal", () => {
   it("serieMensal dá 12 meses com receita, faturamento, vendas e ticket, e o total recalcula o ticket", () => {
     const s = serieMensal(NOTAS, "2026");
     expect(s.length).toBe(12);
-    expect(s[0]).toEqual({ mes: "2026-01", faturamento: 0, receita: 0, receitaComercial: 0, receitaBase: 0, vendas: 0, ticketMedio: null });
-    expect(s[7]).toEqual({ mes: "2026-08", faturamento: 30000, receita: 7000, receitaComercial: 7000, receitaBase: 0, vendas: 1, ticketMedio: 30000 });
-    expect(s[8]).toEqual({ mes: "2026-09", faturamento: 88000, receita: 20000, receitaComercial: 10000, receitaBase: 8000, vendas: 2, ticketMedio: 44000 });
-    expect(s[9]).toEqual({ mes: "2026-10", faturamento: 0, receita: 4000, receitaComercial: 0, receitaBase: 4000, vendas: 0, ticketMedio: null });
-    expect(totalSerie(s)).toEqual({ mes: "total", faturamento: 118000, receita: 31000, receitaComercial: 17000, receitaBase: 12000, vendas: 3, ticketMedio: 118000 / 3 });
-    expect(acumuladoDoAno(NOTAS, "2026")).toEqual({ faturamento: 118000, receita: 31000 });
+    expect(s[0]).toEqual({ mes: "2026-01", faturamento: null, receita: 0, receitaComercial: 0, receitaBase: 0, receitaSemCategoria: 0, vendas: 0, ticketMedio: null });
+    expect(s[7]).toEqual({ mes: "2026-08", faturamento: 30000, receita: 7000, receitaComercial: 7000, receitaBase: 0, receitaSemCategoria: 0, vendas: 1, ticketMedio: 30000 });
+    expect(s[8]).toEqual({ mes: "2026-09", faturamento: 80000, receita: 20000, receitaComercial: 10000, receitaBase: 8000, receitaSemCategoria: 2000, vendas: 4, ticketMedio: 20000 });
+    expect(s[9]).toEqual({ mes: "2026-10", faturamento: 8000, receita: 4000, receitaComercial: 0, receitaBase: 4000, receitaSemCategoria: 0, vendas: 1, ticketMedio: 8000 });
+    expect(totalSerie(s)).toEqual({ mes: "total", faturamento: 118000, receita: 31000, receitaComercial: 17000, receitaBase: 12000, receitaSemCategoria: 2000, vendas: 6, ticketMedio: 118000 / 6 });
+    expect(acumuladoDoAno(NOTAS, "2026")).toEqual({ desde: "2026-08", faturamento: 118000, receita: 31000 });
+  });
+
+  it("acumulado e ticket do total começam no primeiro mês com Valor da venda", () => {
+    const notas = [...NOTAS, nota({ chave: "n7", mes: "2026-07", valor_pago: 9000, valor_venda: null })];
+    const s = serieMensal(notas, "2026");
+    expect(s[6]).toMatchObject({ mes: "2026-07", faturamento: null, receita: 9000, vendas: 1, ticketMedio: null });
+    // julho entra na receita do total, mas não no divisor do ticket nem no acumulado
+    expect(totalSerie(s)).toMatchObject({ faturamento: 118000, receita: 40000, vendas: 7, ticketMedio: 118000 / 6 });
+    expect(acumuladoDoAno(notas, "2026")).toEqual({ desde: "2026-08", faturamento: 118000, receita: 31000 });
+    expect(acumuladoDoAno([nota({ valor_venda: null, valor_pago: 1 })], "2026")).toEqual({ desde: null, faturamento: null, receita: null });
   });
 });
 
 describe("agruparPorCanal", () => {
-  it("agruparPorCanal lista os canais fixos, anexa Sem canal e soma faturamento e vendas da data", () => {
+  it("agruparPorCanal lista os canais fixos, anexa Sem canal e soma faturamento e linhas da aba", () => {
     const linhas = agruparPorCanal(NOTAS, "2026-09-01", "2026-09-30");
     expect(linhas.map((l) => l.rotulo)).toEqual(["LinkedIn", "Indicação", "Instagram", "Evento", "Cliente", "Sem canal"]);
     expect(linhas.find((l) => l.rotulo === "LinkedIn")).toMatchObject({ vendas: 1, faturamento: 60000, receita: 0 });
@@ -65,8 +82,8 @@ describe("agruparPorCanal", () => {
     expect(linhas.find((l) => l.rotulo === "Instagram")).toMatchObject({ vendas: 0, faturamento: 0, receita: 0 });
     expect(linhas.find((l) => l.rotulo === "Evento")).toMatchObject({ vendas: 0, faturamento: 0, receita: 0 });
     expect(linhas.find((l) => l.rotulo === "Cliente")).toMatchObject({ vendas: 0, faturamento: 0, receita: 0 });
-    expect(linhas.find((l) => l.rotulo === "Sem canal")).toMatchObject({ vendas: 0, faturamento: 8000, receita: 0 });
-    expect(totalDeLinhas(linhas)).toEqual({ chave: "__total__", rotulo: "Total", vendas: 2, faturamento: 88000, receita: 0 });
+    expect(linhas.find((l) => l.rotulo === "Sem canal")).toMatchObject({ vendas: 2, faturamento: 0, receita: 0 });
+    expect(totalDeLinhas(linhas)).toEqual({ chave: "__total__", rotulo: "Total", vendas: 4, faturamento: 80000, receita: 0 });
   });
 });
 
@@ -88,7 +105,7 @@ describe("agruparPorProduto", () => {
     const linhas = agruparPorProduto(NOTAS, "2026-09-01", "2026-09-30");
     expect(linhas.map((l) => l.rotulo)).toEqual(["Ativação", "Tração", "Aceleração", "The Green House"]);
     expect(linhas.find((l) => l.rotulo === "Ativação")).toMatchObject({ vendas: 0, faturamento: 0, receita: 0 });
-    expect(linhas.find((l) => l.rotulo === "Tração")).toMatchObject({ vendas: 0, faturamento: 8000, receita: 5000 });
+    expect(linhas.find((l) => l.rotulo === "Tração")).toMatchObject({ vendas: 1, faturamento: 0, receita: 5000 });
     expect(linhas.find((l) => l.rotulo === "Aceleração")).toMatchObject({ vendas: 1, faturamento: 60000, receita: 10000 });
     expect(linhas.find((l) => l.rotulo === "The Green House")).toMatchObject({ vendas: 0, faturamento: 0, receita: 0 });
   });
