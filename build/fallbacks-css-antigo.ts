@@ -50,6 +50,44 @@ export function fisicoNoLugarDeLogico(css: string): string {
   });
 }
 
+/**
+ * Tira o `@supports` que esconde os valores iniciais das `--tw-*`. No Chrome < 85
+ * não existe `@property`, então essas variáveis ficam sem valor inicial (sombra,
+ * ring, borda somem). Os valores do bloco são os mesmos `initial-value`
+ * registrados, então é equivalente nos browsers modernos. Só o conteúdo fica.
+ */
+export function liberarFallbackProperty(css: string): string {
+  let resultado = css;
+  let busca = 0;
+  for (;;) {
+    const inicio = resultado.indexOf("@supports", busca);
+    if (inicio === -1) return resultado;
+    const abre = resultado.indexOf("{", inicio);
+    if (abre === -1) return resultado;
+    if (!resultado.slice(inicio, abre).includes("-webkit-hyphens:none")) {
+      busca = inicio + 1;
+      continue;
+    }
+    const fecha = fechamentoDeChave(resultado, abre);
+    if (fecha === -1) return resultado;
+    resultado = resultado.slice(0, inicio) + resultado.slice(abre + 1, fecha) + resultado.slice(fecha + 1);
+    busca = inicio;
+  }
+}
+
+/** Índice do `}` que fecha o `{` em `abre`. */
+function fechamentoDeChave(texto: string, abre: number): number {
+  let profundidade = 0;
+  for (let i = abre; i < texto.length; i += 1) {
+    if (texto[i] === "{") profundidade += 1;
+    else if (texto[i] === "}") {
+      profundidade -= 1;
+      if (profundidade === 0) return i;
+    }
+  }
+  return -1;
+}
+
 /** Tira o `:is(...)` de argumento único que abre o seletor: `:is(.a>*){x}` vira `.a>*{x}`. */
 export function desembrulharIsInicial(css: string): string {
   let resultado = "";

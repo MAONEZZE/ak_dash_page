@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { desembrulharIsInicial, fallbackMinMax, fisicoNoLugarDeLogico } from "../build/fallbacks-css-antigo";
+import { desembrulharIsInicial, fallbackMinMax, fisicoNoLugarDeLogico, liberarFallbackProperty } from "../build/fallbacks-css-antigo";
 
 describe("fallbackMinMax", () => {
   it.each([
@@ -46,5 +46,14 @@ describe("fallbackMinMax", () => {
     [":is(.b>*)::after{x:1}", ":is(.b>*)::after{x:1}"],
   ])("desembrulharIsInicial tira o :is de argumento único do início do seletor", (entrada, saida) => {
     expect(desembrulharIsInicial(entrada)).toBe(saida);
+  });
+
+  it("liberarFallbackProperty remove o @supports que esconde os valores iniciais das --tw-*", () => {
+    const bloco = "@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-shadow:0 0 #0000;--tw-blur:initial}}";
+    const cm = "@supports (color:color-mix(in lab, red, red)){.a{color:color-mix(in lab,red,blue)}}";
+    expect(liberarFallbackProperty(".x{a:1}" + bloco + cm)).toBe(
+      ".x{a:1}*,:before,:after,::backdrop{--tw-shadow:0 0 #0000;--tw-blur:initial}" + cm,
+    );
+    expect(liberarFallbackProperty(".x{a:1}")).toBe(".x{a:1}");
   });
 });
