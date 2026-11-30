@@ -118,6 +118,22 @@ describe("bundle publicado", () => {
         .filter((f) => f.endsWith(".css"))
         .map((f) => readFileSync(join(DIR_ASSETS, f), "utf-8"))
     : [];
+  const js = existsSync(DIR_ASSETS)
+    ? readdirSync(DIR_ASSETS)
+        .filter((f) => f.endsWith(".js"))
+        .map((f) => readFileSync(join(DIR_ASSETS, f), "utf-8"))
+    : [];
+
+  it.runIf(js.length > 0)("o JS publicado não tem optional chaining nem nullish coalescing", () => {
+    // `?.` e `??` só existem do Chrome 80 pra cima. Sem `target` explícito o
+    // Vite emite essa sintaxe crua e o browser da TV descarta o script inteiro.
+    // `(?!\d)` deixa de fora o ternário com decimal (`a?.5:b`).
+    const usos = js.flatMap((codigo) => [
+      ...(codigo.match(/\?\.(?!\d)/g) ?? []),
+      ...(codigo.match(/\?\?/g) ?? []),
+    ]);
+    expect(usos).toEqual([]);
+  });
 
   it.runIf(css.length > 0)("o CSS publicado não tem nenhuma @layer", () => {
     expect(css.flatMap((c) => c.match(/@layer[^{;]*[{;]/g) ?? [])).toEqual([]);
