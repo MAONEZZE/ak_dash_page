@@ -177,11 +177,11 @@ export function FunilSdr() {
         <FunilBarras
           titulo="Funil SDR"
           rotuloNoCanto
-          etapas={etapasSdr(dado.funil)}
-          conversaoTotal={razao(dado.funil.inscritos, dado.funil.oportunidades)}
+          etapas={etapasSdr(dado.funis.geral)}
+          conversaoTotal={razao(dado.funis.geral.inscritos, dado.funis.geral.oportunidades)}
           lateral={{
             rotulo: "Oportunidades",
-            texto: `${formatarNumero(dado.funil.numeros_captados)} números + ${formatarNumero(dado.funil.indicacoes)} indicações`,
+            texto: `${formatarNumero(dado.funis.geral.numeros_captados)} números + ${formatarNumero(dado.funis.geral.indicacoes)} indicações`,
             aoLadoDe: 0,
           }}
           aoLado={
@@ -227,7 +227,7 @@ export function FunilSdr() {
             <CardKpi
               valorCentral
               label="Almoços Pagos"
-              value={formatarNumero(dado.evento.almocos_pagos)}
+              value={formatarNumero(0)}
             />
             <CardKpi
               valorCentral

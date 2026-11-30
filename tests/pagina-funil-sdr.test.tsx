@@ -40,12 +40,17 @@ const RESPOSTA: RespostaFunilSdr = {
       media_necessaria: { valor: null, unidade: "dia", situacao: "meta_batida" },
     }),
   ],
-  funil: { numeros_captados: 189, indicacoes: 11, oportunidades: 200, abordados: 150, respondidos: 60, inscritos: 19 },
+  funis: {
+    geral: { numeros_captados: 189, indicacoes: 11, oportunidades: 200, abordados: 150, respondidos: 60, inscritos: 19 },
+    linkedin: { numeros_captados: 120, indicacoes: 0, oportunidades: 120, abordados: 90, respondidos: 40, inscritos: 12 },
+    instagram: { numeros_captados: 69, indicacoes: 0, oportunidades: 69, abordados: 50, respondidos: 15, inscritos: 5 },
+    indicacao: { numeros_captados: 0, indicacoes: 11, oportunidades: 11, abordados: 10, respondidos: 5, inscritos: 2 },
+  },
   sdrs: [
     { id_user: "11", nome: "Juca", imagem_url: null, metricas: JUCA, meta_inscricoes: 44, serie: [{ data: "2026-11-03", metricas: JUCA }] },
     { id_user: "14", nome: "Jennifer", imagem_url: null, metricas: JENNIFER, meta_inscricoes: null, serie: [] },
   ],
-  evento: { id: "e1", titulo: "Confraria Akeel SP", data: "2026-11-20T22:00:00", inscritos: 39, inscritos_periodo: 12, aprovados: 30, pendentes: 9, rejeitados: 3, capacidade: 80, meta_velocimetro: 80, almocos_pagos: 3 },
+  evento: { id: "e1", titulo: "Confraria Akeel SP", data: "2026-11-20T22:00:00", inscritos: 42, inscritos_periodo: 12, aprovados: 30, pendentes: 9, rejeitados: 3, capacidade: 80, meta_velocimetro: 80 },
 };
 
 vi.mock("../src/lib/api", () => ({ buscarFunilSdr: vi.fn(async () => RESPOSTA) }));
@@ -79,14 +84,14 @@ it("velocímetro mostra os inscritos da próxima Confraria contra a capacidade, 
   renderizar();
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
   // Fixo: todos os inscritos do evento (aprovados + pendentes), não só os do período.
-  expect(velocimetro.getAttribute("aria-valuenow")).toBe("39");
+  expect(velocimetro.getAttribute("aria-valuenow")).toBe("42");
   expect(velocimetro.getAttribute("aria-valuemax")).toBe("80");
   expect(velocimetro.textContent).toContain("Confraria Akeel SP");
   // 22:00 UTC = 19:00 em São Paulo.
   expect(velocimetro.textContent).toContain("20/11 · 19:00");
 });
 
-it("velocímetro mostra o total de inscritos do evento no SED (aprovados + pendentes) contra a capacidade, fixo em qualquer filtro", async () => {
+it("velocímetro mostra o total de inscritos do evento no SED (pendentes + aprovados + rejeitados) contra a capacidade, fixo em qualquer filtro", async () => {
   vi.mocked(buscarFunilSdr).mockResolvedValueOnce({
     ...RESPOSTA,
     periodo: { granularidade: "dia", inicio: "2026-11-17", fim: "2026-11-17" },
@@ -94,7 +99,7 @@ it("velocímetro mostra o total de inscritos do evento no SED (aprovados + pende
   });
   renderizar("/funil-sdr?granularidade=dia&periodo=2026-11-17");
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  expect(velocimetro.getAttribute("aria-valuenow")).toBe("39");
+  expect(velocimetro.getAttribute("aria-valuenow")).toBe("42");
   expect(velocimetro.getAttribute("aria-valuemax")).toBe("80");
 });
 

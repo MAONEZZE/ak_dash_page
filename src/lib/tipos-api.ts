@@ -379,7 +379,7 @@ export interface SdrFunil {
   serie: { data: string; metricas: MetricasSdrFunil }[];
 }
 
-/** Funil do time de SDR. oportunidades = numeros_captados (LinkedIn + Instagram) + indicacoes (SDRs). */
+/** Funil de uma origem. oportunidades = numeros_captados + indicacoes; abordados/respondidos/inscritos = entradas nos estágios do Pipedrive de negócios com a etiqueta. */
 export interface EtapasFunilSdr {
   numeros_captados: number;
   indicacoes: number;
@@ -389,13 +389,17 @@ export interface EtapasFunilSdr {
   inscritos: number;
 }
 
+export const ORIGENS_FUNIL_SDR = ["geral", "linkedin", "instagram", "indicacao"] as const;
+export type OrigemFunilSdr = (typeof ORIGENS_FUNIL_SDR)[number];
+
 export interface RespostaFunilSdr {
   periodo: Periodo;
   dias_uteis: DiasUteis;
   avisos: string[];
   /** Inscrições realizadas, Indicações captadas e Reuniões agendadas (aba Dashboard SDR). Meta: dia = soma das diárias; semana/mês = metas editáveis da aba; ano/custom = diárias × dias úteis. Na página só Reuniões agendadas vira card. */
   metricas_time: MetricaTime[];
-  funil: EtapasFunilSdr;
+  /** Funil por origem (etiqueta do negócio no Pipedrive). Geral = soma simples das 3 origens. */
+  funis: Record<OrigemFunilSdr, EtapasFunilSdr>;
   sdrs: SdrFunil[];
   /** Evento escolhido no filtro ou, sem escolha, o próximo de qualquer título (SED.events, fora do filtro de período): fonte do velocímetro e dos cards do evento. `null` sem nenhuma. */
   evento: EventoVelocimetro | null;
@@ -450,7 +454,7 @@ export interface EventoVelocimetro {
   titulo: string;
   /** `event_date` cru, em UTC — formatar com `formatarDataHoraEvento`. */
   data: string;
-  /** Aprovados + pendentes (recusados fora) — diferente dos inscritos da Geral, que contam todo status. */
+  /** Pendentes + aprovados + rejeitados (todo status do SED). */
   inscritos: number;
   /** Os mesmos `inscritos`, só os feitos (`created_at`) dentro do filtro de data — valor do velocímetro. */
   inscritos_periodo: number;
@@ -458,8 +462,6 @@ export interface EventoVelocimetro {
   aprovados: number;
   pendentes: number;
   rejeitados: number;
-  /** Negócios hoje na coluna Onboarding realizado com a etiqueta do evento e Almoço pago (198 ou 199). */
-  almocos_pagos: number;
   /** `null` = evento sem limite cadastrado. */
   capacidade: number | null;
   /** Meta do velocímetro no filtro atual. Dia: (capacidade − inscritos até ontem) ÷ dias até a véspera do evento
