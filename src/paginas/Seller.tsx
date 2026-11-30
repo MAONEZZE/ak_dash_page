@@ -4,7 +4,7 @@ import { CardEsqueleto } from "../componentes/CardEsqueleto";
 import { RankingMeta } from "../componentes/RankingMeta";
 import { buscarPaginaSeller } from "../lib/api";
 import { useAtualizacao } from "../lib/atualizacao";
-import { paraPeriodo } from "../lib/periodo";
+import { useFiltrosAtuais } from "../lib/periodo";
 import { useSomDeRanking } from "../lib/som";
 import { plin } from "../lib/som-audio";
 import type { RespostaPaginaSeller } from "../lib/tipos-api";
@@ -20,6 +20,7 @@ interface EstadoSeller {
 }
 
 export function Seller() {
+  const { granularidade, periodo } = useFiltrosAtuais();
   const [estado, setEstado] = useState<EstadoSeller>({
     dado: null,
     carregando: true,
@@ -33,9 +34,7 @@ export function Seller() {
   const carregar = useCallback(async () => {
     setAtualizando(true);
     setEstado((atual) => ({ ...atual, carregando: true }));
-    // Filtro de data desabilitado nesta página (App.tsx): sempre o mês corrente, calculado a cada
-    // carga para virar sozinho no dia 1º; o período da URL (vindo de outra página) é ignorado.
-    await buscarPaginaSeller({ granularidade: "mes", periodo: paraPeriodo("mes", new Date()) })
+    await buscarPaginaSeller({ granularidade, periodo })
       .then((dado) => setEstado({ dado, carregando: false, erro: null }))
       .catch((erro: unknown) =>
         setEstado((atual) => ({
@@ -49,7 +48,7 @@ export function Seller() {
       );
     setAtualizadoEm(new Date());
     setAtualizando(false);
-  }, []);
+  }, [granularidade, periodo]);
 
   useEffect(() => {
     carregar();
@@ -70,7 +69,7 @@ export function Seller() {
     () => estado.dado?.sellers.map((s) => ({ id: s.id_user, valor: s.numeros_captados })),
     [estado.dado],
   );
-  // Página sempre no mês corrente: chave fixa. Na virada do mês os valores caem, e queda não toca.
+  // Trocar o filtro remonta a página (<Routes key> no App), então a troca não toca som; chave fixa.
   useSomDeRanking(itensSom, "", tocarPlinSeller);
 
   if (!dado) {
