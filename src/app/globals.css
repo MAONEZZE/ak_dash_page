@@ -1,6 +1,22 @@
 @import "tailwindcss";
 
 /*
+ * Breakpoints pela largura efetiva (largura da tela ÷ zoom do header), não por
+ * @media: o CSS `zoom` não muda o que a @media enxerga, e no Fire TV (≈960px)
+ * afastar o zoom precisa abrir o layout largo, como o zoom do navegador faria.
+ * As classes bp-* ficam no <html> (ver lib/zoom). Mesmos valores do Tailwind.
+ * tests/controle-zoom.test.tsx barra @media de largura e min-[]/max-[] no src.
+ */
+@custom-variant sm (.bp-sm &);
+@custom-variant md (.bp-md &);
+@custom-variant lg (.bp-lg &);
+@custom-variant xl (.bp-xl &);
+@custom-variant 2xl (.bp-2xl &);
+@custom-variant max-sm (html:not(.bp-sm) &);
+@custom-variant tela-761 (.bp-761 &);
+@custom-variant tela-1201 (.bp-1201 &);
+
+/*
  * Tokens de marca — únicos hexes crus permitidos no projeto inteiro.
  * tests/brand.test.ts falha se aparecer hex fora daqui ou um dos hexes banidos
  * do blog.
@@ -342,11 +358,9 @@ body {
     var(--page-bg);
 }
 
-@media (min-width: 768px) {
-  .dashboard-shell {
-    height: calc(100vh / var(--zoom, 1));
-    overflow: hidden;
-  }
+.bp-md .dashboard-shell {
+  height: calc(100vh / var(--zoom, 1));
+  overflow: hidden;
 }
 
 /*
@@ -553,13 +567,11 @@ body {
 }
 
 /* Celular: barra de abas fixa no rodapé, acima da área segura do iPhone. */
-@media (max-width: 767px) {
-  .barra-lateral {
-    background: rgb(var(--page-bg-rgb) / 80%);
-    border-right: 0;
-    border-top: 1px solid var(--glass-border);
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-  }
+html:not(.bp-md) .barra-lateral {
+  background: rgb(var(--page-bg-rgb) / 80%);
+  border-right: 0;
+  border-top: 1px solid var(--glass-border);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
 .aba-lateral {
@@ -624,23 +636,21 @@ body {
 }
 
 /* Celular: segmentados mais enxutos pra caber mais abas antes de rolar. */
-@media (max-width: 639px) {
-  .pill {
-    padding: 0 12px;
-    font-size: 13px;
-  }
+html:not(.bp-sm) .pill {
+  padding: 0 12px;
+  font-size: 13px;
+}
 
-  /* Filtros do header numa linha só, mais discretos. */
-  .filtros-header .pill {
-    min-height: 34px;
-    min-width: 34px;
-    padding: 0 9px;
-    font-size: 12px;
-  }
+/* Filtros do header numa linha só, mais discretos. */
+html:not(.bp-sm) .filtros-header .pill {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0 9px;
+  font-size: 12px;
+}
 
-  .filtros-header .glass-pill {
-    padding: 2px;
-  }
+html:not(.bp-sm) .filtros-header .glass-pill {
+  padding: 2px;
 }
 
 .pill:hover {

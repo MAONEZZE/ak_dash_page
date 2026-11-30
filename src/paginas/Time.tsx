@@ -163,7 +163,7 @@ function AnelVerde({ verdes, comMeta }: { verdes: number; comMeta: number }) {
 function LinhaMetrica({ metrica, meta }: MetricaCard) {
   return (
     <div role="group" aria-label={metrica.nome_exibicao} className="flex min-w-0 flex-col" style={{ gap: u(6) }}>
-      <div className="flex items-baseline justify-between gap-3 min-[1201px]:flex-col min-[1201px]:items-start min-[1201px]:gap-1">
+      <div className="flex items-baseline justify-between gap-3 tela-1201:flex-col tela-1201:items-start tela-1201:gap-1">
         <span className="truncate font-semibold uppercase leading-tight tracking-[0.06em] text-muted" style={{ fontSize: u(12) }}>
           {metrica.nome_exibicao}
         </span>
@@ -177,7 +177,7 @@ function LinhaMetrica({ metrica, meta }: MetricaCard) {
         meta={meta}
         pct={metrica.pct_atingimento}
         faltaFolga={metrica.falta_folga}
-        className="min-[1201px]:flex-col min-[1201px]:items-start min-[1201px]:gap-0.5"
+        className="tela-1201:flex-col tela-1201:items-start tela-1201:gap-0.5"
         style={{ fontSize: u(12) }}
       />
     </div>
@@ -209,13 +209,13 @@ function CardPessoaTime({
     <article
       id={`pessoa-${grupo.chave}`}
       aria-label={nome}
-      className={`glass-panel flex min-w-0 flex-col rounded-[24px] min-[1201px]:min-h-0 min-[1201px]:overflow-hidden ${destacado ? "destaque-temporario" : ""}`}
+      className={`glass-panel flex min-w-0 flex-col rounded-[24px] tela-1201:min-h-0 tela-1201:overflow-hidden ${destacado ? "destaque-temporario" : ""}`}
       style={{ gap: u(16), padding: u(18) }}
     >
       <div className="flex items-center" style={{ gap: u(14) }}>
         <Avatar nome={nome} imagemUrl={imagemUrl} tamanho={u(64)} />
         <div className="flex min-w-0 flex-1 flex-col" style={{ gap: u(5) }}>
-          <div className="flex min-w-0 flex-wrap items-center min-[1201px]:flex-nowrap" style={{ gap: u(8) }}>
+          <div className="flex min-w-0 flex-wrap items-center tela-1201:flex-nowrap" style={{ gap: u(8) }}>
             <span className="truncate font-display font-extrabold leading-none tracking-tight" style={{ fontSize: u(21) }}>
               {nome}
             </span>
@@ -247,7 +247,7 @@ function CardPessoaTime({
         <AnelVerde verdes={verdes} comMeta={comMeta} />
       </div>
       {/* Na TV: duas colunas (o card tem mais largura que altura) e a sobra de altura vai entre as linhas. */}
-      <div className="grid grid-cols-1 min-[1201px]:flex-1 min-[1201px]:grid-cols-2 min-[1201px]:content-around" style={{ columnGap: u(20), rowGap: u(14) }}>
+      <div className="grid grid-cols-1 tela-1201:flex-1 tela-1201:grid-cols-2 tela-1201:content-around" style={{ columnGap: u(20), rowGap: u(14) }}>
         {metricas.map((m) => (
           <LinhaMetrica key={m.metrica.metrica} {...m} />
         ))}
@@ -381,7 +381,7 @@ export function Time() {
 
   if (carregando) {
     return (
-      <div className="grid grid-cols-1 gap-3 min-[761px]:grid-cols-2 min-[1201px]:h-full min-[1201px]:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 tela-761:grid-cols-2 tela-1201:h-full tela-1201:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
           <CardEsqueleto key={i} className="min-h-[320px]" />
         ))}
@@ -399,16 +399,16 @@ export function Time() {
 
   return (
     <div
-      className="flex flex-col gap-3 [--u:1px] max-sm:[--u:0.64px] min-[1201px]:[--u:var(--u-tv)]"
+      className="flex flex-col gap-3 [--u:1px] max-sm:[--u:0.64px] tela-1201:[--u:var(--u-tv)]"
       style={VARIAVEIS_TV}
     >
       <AvisoFontes avisos={[...(seller.dado?.avisos ?? []), ...(sdr.dado?.avisos ?? []), ...(closer.dado?.avisos ?? [])]} />
       {grupos.length === 0 && <p className="text-xl text-muted">Nenhuma pessoa com dado lançado neste período.</p>}
-      <div className="grid grid-cols-1 gap-3 min-[1201px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] min-[1201px]:items-start">
+      <div className="grid grid-cols-1 gap-3 tela-1201:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] tela-1201:items-start">
         {cards.length > 0 && (
           <section
             aria-label="Time"
-            className="grid grid-cols-1 gap-3 min-[761px]:grid-cols-2 min-[1201px]:auto-rows-[var(--card-h)] min-[1201px]:grid-cols-2"
+            className="grid grid-cols-1 gap-3 tela-761:grid-cols-2 tela-1201:auto-rows-[var(--card-h)] tela-1201:grid-cols-2"
           >
             {cards.map(({ grupo, indiceAtivo, metricas }) => (
               <CardPessoaTime
@@ -425,8 +425,8 @@ export function Time() {
         {/* Ranking sozinho fica do tamanho de um card de pessoa; dois ou três dividem a altura das duas linhas. */}
         <aside
           aria-label="Rankings do time"
-          className={`flex flex-col gap-3 min-[1201px]:sticky min-[1201px]:top-0 min-[1201px]:min-h-0 ${
-            cargosFiltrados.length === 1 ? "min-[1201px]:h-[var(--card-h)]" : "min-[1201px]:h-[calc(var(--card-h)*2+12px)]"
+          className={`flex flex-col gap-3 tela-1201:sticky tela-1201:top-0 tela-1201:min-h-0 ${
+            cargosFiltrados.length === 1 ? "tela-1201:h-[var(--card-h)]" : "tela-1201:h-[calc(var(--card-h)*2+12px)]"
           }`}
         >
           {cargosFiltrados.map((cargo) => (

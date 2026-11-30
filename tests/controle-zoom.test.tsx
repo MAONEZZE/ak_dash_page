@@ -56,6 +56,30 @@ describe("controle de zoom", () => {
     expect(aumentar.disabled).toBe(true);
   });
 
+  it("os breakpoints seguem a largura dividida pelo zoom, como o zoom do navegador", () => {
+    const html = document.documentElement.classList;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 960 });
+
+    aplicarZoom(1);
+    expect([html.contains("bp-md"), html.contains("bp-lg")]).toEqual([true, false]);
+
+    // 960 / 0,7 ≈ 1371px: o header cabe numa linha (lg) como numa tela maior.
+    aplicarZoom(0.7);
+    expect([html.contains("bp-lg"), html.contains("bp-1201"), html.contains("bp-xl")]).toEqual([true, true, true]);
+
+    // 960 / 1,5 = 640px: aproximar o zoom leva ao layout estreito.
+    aplicarZoom(1.5);
+    expect([html.contains("bp-sm"), html.contains("bp-md")]).toEqual([true, false]);
+  });
+
+  it("nenhum breakpoint de largura ignora o zoom (sem @media de largura nem min-[]/max-[])", () => {
+    const fontes = import.meta.glob("../src/**/*.{ts,tsx,css}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const proibidos = Object.entries(fontes).flatMap(([arquivo, texto]) =>
+      [...texto.matchAll(/@media[^{]*(min|max)-width|\b(min|max)-\[\d+px\]:/g)].map((m) => `${arquivo}: ${m[0]}`),
+    );
+    expect(proibidos).toEqual([]);
+  });
+
   it.each([
     [null, 1],
     ["abc", 1],

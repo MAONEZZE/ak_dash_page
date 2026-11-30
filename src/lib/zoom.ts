@@ -24,11 +24,46 @@ export function lerZoom(): number {
   }
 }
 
+/**
+ * Larguras mínimas dos breakpoints (as do Tailwind, mais 761 e 1201 da página
+ * Time). Viram classes `bp-*` no <html>, que as variantes `sm:`, `md:`… do
+ * globals.css usam no lugar de @media.
+ */
+const BREAKPOINTS: [string, number][] = [
+  ["sm", 640],
+  ["761", 761],
+  ["md", 768],
+  ["lg", 1024],
+  ["1201", 1201],
+  ["xl", 1280],
+  ["2xl", 1536],
+];
+
+let nivelAtual = 1;
+
+/**
+ * Marca no <html> os breakpoints que a largura efetiva (tela ÷ zoom) atinge.
+ * Com zoom 0,7 numa tela de 960px o layout é o de 1371px, como no zoom do
+ * navegador. Roda de novo a cada resize (ver `acompanharLargura`).
+ */
+function aplicarBreakpoints(): void {
+  const efetiva = window.innerWidth / nivelAtual;
+  const classes = document.documentElement.classList;
+  for (const [nome, minimo] of BREAKPOINTS) classes.toggle(`bp-${nome}`, efetiva >= minimo);
+}
+
 /** Escala a página. Em 100% tira o `zoom` em vez de escrever `zoom: 1`. */
 export function aplicarZoom(nivel: number): void {
+  nivelAtual = nivel;
   const estilo = document.documentElement.style;
   estilo.zoom = nivel === 1 ? "" : String(nivel);
   estilo.setProperty("--zoom", String(nivel));
+  aplicarBreakpoints();
+}
+
+/** Recalcula os breakpoints quando a janela muda de tamanho. Chamado uma vez no boot. */
+export function acompanharLargura(): void {
+  window.addEventListener("resize", aplicarBreakpoints);
 }
 
 export function useZoom() {
