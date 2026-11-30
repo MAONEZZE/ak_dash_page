@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
+import legacy from '@vitejs/plugin-legacy'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { pluginAchatarCamadasCss } from './build/achatar-camadas-css.ts'
@@ -12,7 +13,16 @@ import { pluginAchatarCamadasCss } from './build/achatar-camadas-css.ts'
 const ALVO_LEGADO = 'chrome66'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), pluginAchatarCamadasCss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    pluginAchatarCamadasCss(),
+    legacy({
+      modernTargets: ['chrome >= 66'],
+      modernPolyfills: true,
+      renderLegacyChunks: false,
+    }),
+  ],
   build: {
     target: ALVO_LEGADO,
     cssTarget: ALVO_LEGADO,

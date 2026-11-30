@@ -135,6 +135,22 @@ describe("bundle publicado", () => {
     expect(usos).toEqual([]);
   });
 
+  it.runIf(existsSync(join(RAIZ, "dist", "index.html")))("o index.html publicado carrega os polyfills antes do app", () => {
+    // O polyfill do core-js precisa rodar antes do bundle do app, senão
+    // `Object.fromEntries` etc. já foram chamados quando o Chrome 66 chega neles.
+    const html = readFileSync(join(RAIZ, "dist", "index.html"), "utf-8");
+    const polyfills = readdirSync(DIR_ASSETS).filter((f) => /^polyfills-.*\.js$/.test(f));
+    expect(polyfills).toHaveLength(1);
+    const codigoPolyfills = readFileSync(join(DIR_ASSETS, polyfills[0]), "utf-8");
+    expect(codigoPolyfills).toContain("fromEntries");
+
+    const posPolyfills = html.indexOf('src="/assets/polyfills-');
+    const posApp = html.indexOf('src="/assets/index-');
+    expect(posPolyfills).toBeGreaterThanOrEqual(0);
+    expect(posApp).toBeGreaterThanOrEqual(0);
+    expect(posPolyfills).toBeLessThan(posApp);
+  });
+
   it.runIf(css.length > 0)("o CSS publicado não tem nenhuma @layer", () => {
     expect(css.flatMap((c) => c.match(/@layer[^{;]*[{;]/g) ?? [])).toEqual([]);
   });
