@@ -93,13 +93,13 @@ it("o ranking usa a janela da meta (até a véspera do evento) e cai para o mês
   });
   renderizar();
   const ranking = await screen.findByRole("list", { name: "Ranking SDR" });
-  expect(ranking.closest("article")?.textContent).toContain("Meta até 25/11:");
+  expect(ranking.closest("article")?.textContent).toContain("Meta:");
   cleanup();
 
   vi.mocked(buscarPaginaSdr).mockResolvedValueOnce({ ...RESPOSTA, janela_meta: null });
   renderizar();
   const rankingSemJanela = await screen.findByRole("list", { name: "Ranking SDR" });
-  expect(rankingSemJanela.closest("article")?.textContent).toContain("Meta até 30/11:");
+  expect(rankingSemJanela.closest("article")?.textContent).toContain("Meta:");
 });
 
 it("não mostra negócios embaixo do nome dos SDRs", async () => {

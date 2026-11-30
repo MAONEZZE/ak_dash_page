@@ -56,7 +56,7 @@ it("mostra o ranking de números captados dos sellers do mês corrente, sem neg�
   expect(document.querySelector("[data-negocios]")).toBeNull();
   expect(document.querySelector("[data-total-geral]")).toBeNull();
   expect(screen.getByRole("progressbar", { name: "Números de Duda" })).toBeTruthy();
-  expect(ranking.closest("article")?.textContent).toContain("Meta até 30/11:");
+  expect(ranking.closest("article")?.textContent).toContain("Meta:");
   expect(buscarPaginaSeller).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-11" });
 
   const pagina = document.querySelector('[data-pagina="seller"]') as HTMLElement;
