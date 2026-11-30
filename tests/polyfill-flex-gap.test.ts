@@ -99,4 +99,31 @@ describe("polyfill-flex-gap", () => {
     expect(filhos[2].style.marginLeft).toBe("");
     expect(filhos[3].style.marginLeft).toBe("10px");
   });
+
+  it("reaplicar troca a margem quando a direção muda e limpa quando deixa de ser flex", () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 2; i++) container.appendChild(document.createElement("div"));
+    document.body.appendChild(container);
+    const filhos = Array.from(container.children) as HTMLElement[];
+
+    const mapa = new Map<Element, Partial<EstiloLido>>([
+      [container, { display: "flex", flexDirection: "row", columnGap: "12px", rowGap: "6px" }],
+    ]);
+    const ler = leitorFalso(mapa);
+
+    aplicarGapNosFilhos(container, ler);
+
+    mapa.set(container, { display: "flex", flexDirection: "column", columnGap: "12px", rowGap: "6px" });
+    aplicarGapNosFilhos(container, ler);
+
+    expect(filhos[1].style.marginLeft).toBe("");
+    expect(filhos[1].style.marginTop).toBe("6px");
+    expect(filhos[1].getAttribute("data-flex-gap")).toBe("marginTop");
+
+    mapa.set(container, { display: "block", flexDirection: "column", columnGap: "12px", rowGap: "6px" });
+    aplicarGapNosFilhos(container, ler);
+
+    expect(filhos[1].style.marginTop).toBe("");
+    expect(filhos[1].hasAttribute("data-flex-gap")).toBe(false);
+  });
 });

@@ -6,6 +6,12 @@ export type EstiloLido = Pick<CSSStyleDeclaration, "display" | "flexDirection" |
 export type LeitorEstilo = (el: Element) => EstiloLido;
 
 export function aplicarGapNosFilhos(container: HTMLElement, ler: LeitorEstilo = (el) => getComputedStyle(el)): void {
+  Array.from(container.children).forEach((filho) => {
+    if (!(filho instanceof HTMLElement) || !filho.hasAttribute("data-flex-gap")) return;
+    filho.style[filho.getAttribute("data-flex-gap") as "marginLeft" | "marginTop"] = "";
+    filho.removeAttribute("data-flex-gap");
+  });
+
   const e = ler(container);
   if (e.display !== "flex" && e.display !== "inline-flex") return;
 
