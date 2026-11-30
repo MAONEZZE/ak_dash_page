@@ -117,7 +117,7 @@ describe("filtro de função no header", () => {
     expect(buscarEventosFunilSdr).toHaveBeenCalled();
   });
 
-  it.each(["/funil-evento", "/sdr", "/seller"])("%s: filtro de período e seletor de mês ficam desabilitados", async (rota) => {
+  it.each(["/funil-evento"])("%s: filtro de período e seletor de mês ficam desabilitados", async (rota) => {
     await montar(`${rota}?granularidade=mes`);
     const botoesPeriodo = within(screen.getByRole("group", { name: "Período" })).getAllByRole("button") as HTMLButtonElement[];
 
@@ -131,6 +131,14 @@ describe("filtro de função no header", () => {
     expect(await screen.findByText("pagina-funil-sdr")).toBeTruthy();
     const botoesDepois = within(screen.getByRole("group", { name: "Período" })).getAllByRole("button") as HTMLButtonElement[];
     for (const botao of botoesDepois) expect(botao.disabled).toBe(false);
+  });
+
+  it.each(["/sdr", "/seller"])("%s: filtro de período e seletor de mês ficam habilitados", async (rota) => {
+    await montar(`${rota}?granularidade=mes`);
+    const botoesPeriodo = within(screen.getByRole("group", { name: "Período" })).getAllByRole("button") as HTMLButtonElement[];
+
+    for (const botao of botoesPeriodo) expect(botao.disabled).toBe(false);
+    expect(screen.getByRole("group", { name: "Mês" }).getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("abas das páginas ficam na barra lateral e os filtros continuam na navbar", async () => {

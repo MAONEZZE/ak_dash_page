@@ -35,7 +35,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function renderizar(url = "/seller?granularidade=dia&periodo=2026-09-10") {
+function renderizar(url = "/seller?granularidade=mes&periodo=2026-11") {
   render(
     <MemoryRouter initialEntries={[url]}>
       <AtualizacaoProvider>
@@ -57,7 +57,7 @@ it("mostra o ranking de números captados dos sellers do mês corrente, sem neg�
   expect(document.querySelector("[data-total-geral]")).toBeNull();
   expect(screen.getByRole("progressbar", { name: "Números de Duda" })).toBeTruthy();
   expect(ranking.closest("article")?.textContent).toContain("Meta até 30/11:");
-  expect(buscarPaginaSeller).toHaveBeenCalledWith({ granularidade: "mes", periodo: mesCorrente() });
+  expect(buscarPaginaSeller).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-11" });
 
   const pagina = document.querySelector('[data-pagina="seller"]') as HTMLElement;
   expect(pagina.classList.contains("md:h-full")).toBe(true);
@@ -89,7 +89,8 @@ it("número captado de um seller sobe no refresh → toca o plin de seller", asy
   expect(plin).toHaveBeenCalledWith("seller");
 });
 
-function mesCorrente(): string {
-  const hoje = new Date();
-  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
-}
+it("pede o ranking com o período do filtro da URL", async () => {
+  renderizar("/seller?granularidade=mes&periodo=2026-09");
+  await screen.findByRole("list", { name: "Ranking Seller" });
+  expect(buscarPaginaSeller).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-09" });
+});

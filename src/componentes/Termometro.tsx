@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Droplet, Flame, Snowflake } from "lucide-react";
-import { formatarMoeda } from "../lib/formato";
+import { formatarMoeda, formatarMoedaCompacta } from "../lib/formato";
 import type { Termometro as DadoTermometro } from "../lib/tipos-api";
 
 export type Temperatura = "frio" | "medio" | "quente";
@@ -23,13 +23,6 @@ const HALO_GELO = { ["--halo-rgb" as string]: "var(--color-gelo-rgb)" };
 const HALO_FOGO = { ["--halo-rgb" as string]: "var(--color-fogo-rgb)" };
 
 const MARCAS = [100, 75, 50, 25, 0];
-
-const moedaCompacta = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  notation: "compact",
-  maximumFractionDigits: 0,
-});
 
 /**
  * Posição/ritmo fixos de cada partícula (left %, atraso s, duração s, tamanho
@@ -135,7 +128,7 @@ export function Termometro({ dado }: { dado: DadoTermometro | null }) {
         <div className="flex flex-col justify-between pb-[clamp(30px,4.4vh,64px)] text-right text-[clamp(10px,1.2vh,16px)] font-semibold text-muted" aria-hidden>
           {MARCAS.map((m) => (
             <span key={m} className="leading-none">
-              {moedaCompacta.format((dado.meta * m) / 100)}
+              {formatarMoedaCompacta((dado.meta * m) / 100)}
             </span>
           ))}
         </div>

@@ -2,6 +2,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { achatarCamadas } from "../build/achatar-camadas-css";
+import {
+  desembrulharIsInicial,
+  fisicoNoLugarDeLogico,
+  liberarFallbackProperty,
+} from "../build/fallbacks-css-antigo";
 
 /**
  * Guard de compatibilidade com o browser antigo onde o dashboard fica aberto:
@@ -118,6 +123,38 @@ describe("bundle publicado", () => {
         .filter((f) => f.endsWith(".css"))
         .map((f) => readFileSync(join(DIR_ASSETS, f), "utf-8"))
     : [];
+  const js = existsSync(DIR_ASSETS)
+    ? readdirSync(DIR_ASSETS)
+        .filter((f) => f.endsWith(".js"))
+        .map((f) => readFileSync(join(DIR_ASSETS, f), "utf-8"))
+    : [];
+
+  it.runIf(js.length > 0)("o JS publicado não tem optional chaining nem nullish coalescing", () => {
+    // `?.` e `??` só existem do Chrome 80 pra cima. Sem `target` explícito o
+    // Vite emite essa sintaxe crua e o browser da TV descarta o script inteiro.
+    // `(?!\d)` deixa de fora o ternário com decimal (`a?.5:b`).
+    const usos = js.flatMap((codigo) => [
+      ...(codigo.match(/\?\.(?!\d)/g) ?? []),
+      ...(codigo.match(/\?\?/g) ?? []),
+    ]);
+    expect(usos).toEqual([]);
+  });
+
+  it.runIf(existsSync(join(RAIZ, "dist", "index.html")))("o index.html publicado carrega os polyfills antes do app", () => {
+    // O polyfill do core-js precisa rodar antes do bundle do app, senão
+    // `Object.fromEntries` etc. já foram chamados quando o Chrome 66 chega neles.
+    const html = readFileSync(join(RAIZ, "dist", "index.html"), "utf-8");
+    const polyfills = readdirSync(DIR_ASSETS).filter((f) => /^polyfills-.*\.js$/.test(f));
+    expect(polyfills).toHaveLength(1);
+    const codigoPolyfills = readFileSync(join(DIR_ASSETS, polyfills[0]), "utf-8");
+    expect(codigoPolyfills).toContain("fromEntries");
+
+    const posPolyfills = html.indexOf('src="/assets/polyfills-');
+    const posApp = html.indexOf('src="/assets/index-');
+    expect(posPolyfills).toBeGreaterThanOrEqual(0);
+    expect(posApp).toBeGreaterThanOrEqual(0);
+    expect(posPolyfills).toBeLessThan(posApp);
+  });
 
   it.runIf(css.length > 0)("o CSS publicado não tem nenhuma @layer", () => {
     expect(css.flatMap((c) => c.match(/@layer[^{;]*[{;]/g) ?? [])).toEqual([]);
@@ -154,6 +191,28 @@ describe("bundle publicado", () => {
       return [...resto.matchAll(/color-mix\(/g)].map((m) => resto.slice(m.index, m.index! + 70));
     });
     expect(desguardados).toEqual([]);
+  });
+
+  it.runIf(css.length > 0)("o CSS publicado sai com os fallbacks do Chrome 66", () => {
+    const DECLARACAO_COM_FUNCAO = /([{;])([-a-zA-Z]+):([^;{}]*(?<![\w\\-])(?:clamp|min|max)\([^;{}]*)(?=[;}])/g;
+    const semFallback: string[] = [];
+    for (const folha of css) {
+      expect(fisicoNoLugarDeLogico(folha)).toBe(folha);
+      expect(desembrulharIsInicial(folha)).toBe(folha);
+      expect(liberarFallbackProperty(folha)).toBe(folha);
+      for (const m of folha.matchAll(DECLARACAO_COM_FUNCAO)) {
+        const antes = folha.slice(0, m.index! + 1);
+        const prop = m[2];
+        const anterior = antes.slice(
+          Math.max(antes.slice(0, -1).lastIndexOf(";"), antes.slice(0, -1).lastIndexOf("{")) + 1,
+          -1,
+        );
+        if (!anterior.startsWith(`${prop}:`) || /(clamp|min|max)\(/.test(anterior)) {
+          semFallback.push(`${prop}: ${m[3].slice(0, 80)}`);
+        }
+      }
+    }
+    expect(semFallback).toEqual([]);
   });
 });
 
@@ -200,6 +259,31 @@ describe("utilitárias com opacidade em fundo", () => {
 
     const usos = arquivos.flatMap((arquivo) =>
       [...readFileSync(arquivo, "utf-8").matchAll(/\bbg-[a-z][\w-]*\/\d+\b/g)].map((m) => `${arquivo.slice(RAIZ.length + 1)}: ${m[0]}`),
+    );
+    expect(usos).toEqual([]);
+  });
+});
+
+describe("Intl em browser antigo", () => {
+  /**
+   * `notation` no Intl.NumberFormat só existe do Chrome 77 pra cima — o Chrome
+   * < 77 ignora a opção e mostra o valor cru. Guard estrito: também pega o
+   * padrão em comentários, de propósito.
+   */
+  it("nenhum arquivo de src usa Intl com notation", () => {
+    const dirSrc = join(RAIZ, "src");
+    const arquivos: string[] = [];
+    const visitar = (dir: string) => {
+      for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+        const caminho = join(dir, entrada.name);
+        if (entrada.isDirectory()) visitar(caminho);
+        else if (/\.tsx?$/.test(entrada.name)) arquivos.push(caminho);
+      }
+    };
+    visitar(dirSrc);
+
+    const usos = arquivos.flatMap((arquivo) =>
+      [...readFileSync(arquivo, "utf-8").matchAll(/\bnotation\s*:/g)].map((m) => `${arquivo.slice(RAIZ.length + 1)}: ${m[0]}`),
     );
     expect(usos).toEqual([]);
   });

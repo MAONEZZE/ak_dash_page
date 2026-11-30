@@ -172,14 +172,14 @@ export function FunilEvento() {
             <CardKpi
               valorCentral
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
-              label="Aprovados"
-              value={formatarNumero(dado.evento.aprovados)}
+              label="Pendentes"
+              value={formatarNumero(dado.evento.pendentes)}
             />
             <CardKpi
               valorCentral
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
-              label="Pendentes"
-              value={formatarNumero(dado.evento.pendentes)}
+              label="Aprovados"
+              value={formatarNumero(dado.evento.aprovados)}
             />
             <CardKpi
               valorCentral

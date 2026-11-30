@@ -221,7 +221,7 @@ export function RankingMeta({
             {rotuloMeta} <strong>{formatarNumero(metaDoMes)}</strong>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="flex items-center gap-1"><Bolinha cor={VERDE_ESCURO} /> Acumulado do mês</span>
+            <span className="flex items-center gap-1"><Bolinha cor={VERDE_ESCURO} /> Acumulado do período</span>
             <span>·</span>
             <span className="flex items-center gap-1"><Bolinha cor={VERDE_CLARO} /> {legendaHoje}</span>
           </span>
