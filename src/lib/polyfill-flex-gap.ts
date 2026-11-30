@@ -14,6 +14,9 @@ export function aplicarGapNosFilhos(container: HTMLElement, ler: LeitorEstilo = 
   if (e.flexDirection === "row") {
     lado = "marginLeft";
     gap = parseFloat(e.columnGap);
+  } else if (e.flexDirection === "column") {
+    lado = "marginTop";
+    gap = parseFloat(e.rowGap);
   }
   if (Number.isNaN(gap)) gap = 0;
 

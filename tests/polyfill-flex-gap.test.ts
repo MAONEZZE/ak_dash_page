@@ -37,4 +37,24 @@ describe("polyfill-flex-gap", () => {
     expect(filhos[2].style.marginLeft).toBe("12px");
     expect(filhos[1].getAttribute("data-flex-gap")).toBe("marginLeft");
   });
+
+  it("flex column: filhos depois do primeiro ganham margin-top do row-gap", () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 3; i++) container.appendChild(document.createElement("div"));
+    document.body.appendChild(container);
+    const filhos = Array.from(container.children) as HTMLElement[];
+
+    const ler = leitorFalso(
+      new Map<Element, Partial<EstiloLido>>([
+        [container, { display: "flex", flexDirection: "column", rowGap: "8px", columnGap: "20px" }],
+      ]),
+    );
+
+    aplicarGapNosFilhos(container, ler);
+
+    expect(filhos[0].style.marginTop).toBe("");
+    expect(filhos[1].style.marginTop).toBe("8px");
+    expect(filhos[2].style.marginTop).toBe("8px");
+    for (const filho of filhos) expect(filho.style.marginLeft).toBe("");
+  });
 });
