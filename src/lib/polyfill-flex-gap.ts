@@ -39,3 +39,36 @@ export function aplicarGapNosFilhos(container: HTMLElement, ler: LeitorEstilo = 
     filho.setAttribute("data-flex-gap", lado);
   });
 }
+
+export function instalarPolyfillFlexGap(raiz: HTMLElement, opcoes: { suporta: boolean; ler?: LeitorEstilo; agendar?: (fn: () => void) => void }): () => void {
+  if (opcoes.suporta) return () => {};
+
+  const ler = opcoes.ler ?? ((el) => getComputedStyle(el));
+  const agendar = opcoes.agendar ?? ((fn) => requestAnimationFrame(fn));
+
+  const varrer = () => {
+    raiz.querySelectorAll('[class*="gap-"]').forEach((el) => {
+      if (el instanceof HTMLElement) aplicarGapNosFilhos(el, ler);
+    });
+  };
+
+  let pendente = false;
+  const pedir = () => {
+    if (pendente) return;
+    pendente = true;
+    agendar(() => {
+      pendente = false;
+      varrer();
+    });
+  };
+
+  varrer();
+  const obs = new MutationObserver(pedir);
+  obs.observe(raiz, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", pedir);
+
+  return () => {
+    obs.disconnect();
+    window.removeEventListener("resize", pedir);
+  };
+}

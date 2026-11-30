@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { aplicarGapNosFilhos, type EstiloLido, type LeitorEstilo } from "../src/lib/polyfill-flex-gap";
+import { aplicarGapNosFilhos, instalarPolyfillFlexGap, type EstiloLido, type LeitorEstilo } from "../src/lib/polyfill-flex-gap";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -125,5 +125,64 @@ describe("polyfill-flex-gap", () => {
 
     expect(filhos[1].style.marginTop).toBe("");
     expect(filhos[1].hasAttribute("data-flex-gap")).toBe(false);
+  });
+
+  it("instalarPolyfillFlexGap não toca em nada quando o browser suporta gap em flex", async () => {
+    const raiz = document.createElement("div");
+    document.body.appendChild(raiz);
+    const container = document.createElement("div");
+    container.className = "flex gap-3";
+    raiz.appendChild(container);
+    for (let i = 0; i < 2; i++) container.appendChild(document.createElement("div"));
+
+    const ler = leitorFalso(
+      new Map<Element, Partial<EstiloLido>>([[container, { display: "flex", flexDirection: "row", columnGap: "12px" }]]),
+    );
+
+    const parar = instalarPolyfillFlexGap(raiz, { suporta: true, ler, agendar: (fn) => fn() });
+    const novo = document.createElement("div");
+    container.appendChild(novo);
+    await new Promise((r) => setTimeout(r, 0));
+
+    for (const filho of Array.from(container.children) as HTMLElement[]) {
+      expect(filho.style.marginLeft).toBe("");
+    }
+    expect(typeof parar).toBe("function");
+    expect(() => parar()).not.toThrow();
+  });
+
+  it("instalarPolyfillFlexGap sem suporte aplica na instalação e de novo quando o DOM muda", async () => {
+    const raiz = document.createElement("div");
+    document.body.appendChild(raiz);
+    const container = document.createElement("div");
+    container.className = "flex gap-3";
+    raiz.appendChild(container);
+    for (let i = 0; i < 2; i++) container.appendChild(document.createElement("div"));
+
+    const ler: LeitorEstilo = (el) => ({
+      display: "block",
+      flexDirection: "row",
+      rowGap: "normal",
+      columnGap: "normal",
+      position: "static",
+      marginLeft: "0px",
+      marginTop: "0px",
+      ...(el.classList.contains("gap-3") ? { display: "flex", flexDirection: "row", columnGap: "12px" } : {}),
+    });
+
+    const parar = instalarPolyfillFlexGap(raiz, { suporta: false, ler, agendar: (fn) => fn() });
+    const filhos = Array.from(container.children) as HTMLElement[];
+    expect(filhos[1].style.marginLeft).toBe("12px");
+
+    container.appendChild(document.createElement("div"));
+    await new Promise((r) => setTimeout(r, 0));
+    const terceiro = container.children[2] as HTMLElement;
+    expect(terceiro.style.marginLeft).toBe("12px");
+
+    parar();
+    container.appendChild(document.createElement("div"));
+    await new Promise((r) => setTimeout(r, 0));
+    const quarto = container.children[3] as HTMLElement;
+    expect(quarto.style.marginLeft).toBe("");
   });
 });
