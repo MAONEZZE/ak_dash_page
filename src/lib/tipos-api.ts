@@ -282,9 +282,9 @@ export interface ParametrosGeral {
 export interface NotaFinanceiro {
   /** "AAAA-MM:<nº da linha na aba>" */
   chave: string;
-  /** AAAA-MM da aba — a receita líquida (valor_pago) cai neste mês. */
+  /** AAAA-MM da aba — receita líquida, faturamento e nº de vendas caem neste mês. */
   mes: string;
-  /** AAAA-MM-DD: Data de Venda válida, senão dia 1 do mês da aba — faturamento e nº de vendas caem aqui. */
+  /** AAAA-MM-DD: Data de Venda válida, senão dia 1 do mês da aba. Só informativo: nenhuma métrica usa. */
   data_referencia: string;
   cliente: string | null;
   categoria: "venda nova" | "mensalidade cliente" | "upsell" | null;
@@ -292,8 +292,8 @@ export interface NotaFinanceiro {
   produto: string | null;
   /** Receita líquida (coluna "Valor pago"); 0 quando vazia. */
   valor_pago: number;
-  /** Faturamento (coluna "Valor da venda"); 0 quando vazia. */
-  valor_venda: number;
+  /** Faturamento (coluna "Valor da venda"); null quando vazia ou quando a aba não tem a coluna. */
+  valor_venda: number | null;
   forma_pagamento: "PIX" | "Cartão" | "Boleto" | "Outros";
   /** Coluna "Origem do lead"; null quando vazia. */
   canal: string | null;
