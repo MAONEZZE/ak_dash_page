@@ -20,12 +20,16 @@ export function aplicarGapNosFilhos(container: HTMLElement, ler: LeitorEstilo = 
   }
   if (Number.isNaN(gap)) gap = 0;
 
-  Array.from(container.children)
-    .slice(1)
-    .forEach((filho) => {
-      if (!(filho instanceof HTMLElement) || gap <= 0) return;
-      if (!filho.hasAttribute("data-flex-gap") && ler(filho)[lado] !== "0px") return;
-      filho.style[lado] = `${gap}px`;
-      filho.setAttribute("data-flex-gap", lado);
-    });
+  const participantes = Array.from(container.children).filter((filho): filho is HTMLElement => {
+    if (!(filho instanceof HTMLElement)) return false;
+    const estilo = ler(filho);
+    return estilo.display !== "none" && !["absolute", "fixed"].includes(estilo.position);
+  });
+
+  participantes.slice(1).forEach((filho) => {
+    if (gap <= 0) return;
+    if (!filho.hasAttribute("data-flex-gap") && ler(filho)[lado] !== "0px") return;
+    filho.style[lado] = `${gap}px`;
+    filho.setAttribute("data-flex-gap", lado);
+  });
 }

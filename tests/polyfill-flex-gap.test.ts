@@ -77,4 +77,26 @@ describe("polyfill-flex-gap", () => {
     expect(filhos[2].style.marginLeft).toBe("");
     expect(filhos[2].hasAttribute("data-flex-gap")).toBe(false);
   });
+
+  it("ignora filhos com display none ou position absolute/fixed", () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 4; i++) container.appendChild(document.createElement("div"));
+    document.body.appendChild(container);
+    const filhos = Array.from(container.children) as HTMLElement[];
+
+    const ler = leitorFalso(
+      new Map<Element, Partial<EstiloLido>>([
+        [container, { display: "flex", flexDirection: "row", columnGap: "10px" }],
+        [filhos[0], { display: "none" }],
+        [filhos[2], { position: "absolute" }],
+      ]),
+    );
+
+    aplicarGapNosFilhos(container, ler);
+
+    expect(filhos[0].style.marginLeft).toBe("");
+    expect(filhos[1].style.marginLeft).toBe("");
+    expect(filhos[2].style.marginLeft).toBe("");
+    expect(filhos[3].style.marginLeft).toBe("10px");
+  });
 });
