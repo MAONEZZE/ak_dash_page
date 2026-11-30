@@ -40,6 +40,20 @@ export function aplicarGapNosFilhos(container: HTMLElement, ler: LeitorEstilo = 
   });
 }
 
+// jsdom sempre devolve 0, por isso essa função não é testada em unidade, e o aceite fica no checklist do aparelho.
+export function suportaFlexGap(doc: Document = document): boolean {
+  const flex = doc.createElement("div");
+  flex.style.display = "flex";
+  flex.style.flexDirection = "column";
+  flex.style.rowGap = "1px";
+  flex.appendChild(doc.createElement("div"));
+  flex.appendChild(doc.createElement("div"));
+  doc.body.appendChild(flex);
+  const ok = flex.scrollHeight === 1;
+  flex.remove();
+  return ok;
+}
+
 export function instalarPolyfillFlexGap(raiz: HTMLElement, opcoes: { suporta: boolean; ler?: LeitorEstilo; agendar?: (fn: () => void) => void }): () => void {
   if (opcoes.suporta) return () => {};
 
