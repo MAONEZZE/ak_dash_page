@@ -1,0 +1,27 @@
+// O Chrome < 84 não aplica `gap` em flexbox. Este módulo emula com margens e só é
+// instalado quando a detecção falha (ver `main.tsx`).
+
+export type EstiloLido = Pick<CSSStyleDeclaration, "display" | "flexDirection" | "rowGap" | "columnGap" | "position" | "marginLeft" | "marginTop">;
+
+export type LeitorEstilo = (el: Element) => EstiloLido;
+
+export function aplicarGapNosFilhos(container: HTMLElement, ler: LeitorEstilo = (el) => getComputedStyle(el)): void {
+  const e = ler(container);
+  if (e.display !== "flex" && e.display !== "inline-flex") return;
+
+  let lado: "marginLeft" | "marginTop" = "marginLeft";
+  let gap = 0;
+  if (e.flexDirection === "row") {
+    lado = "marginLeft";
+    gap = parseFloat(e.columnGap);
+  }
+  if (Number.isNaN(gap)) gap = 0;
+
+  Array.from(container.children)
+    .slice(1)
+    .forEach((filho) => {
+      if (!(filho instanceof HTMLElement) || gap <= 0) return;
+      filho.style[lado] = `${gap}px`;
+      filho.setAttribute("data-flex-gap", lado);
+    });
+}

@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import { aplicarGapNosFilhos, type EstiloLido, type LeitorEstilo } from "../src/lib/polyfill-flex-gap";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+function leitorFalso(mapa: Map<Element, Partial<EstiloLido>>): LeitorEstilo {
+  return (el) => ({
+    display: "block",
+    flexDirection: "row",
+    rowGap: "normal",
+    columnGap: "normal",
+    position: "static",
+    marginLeft: "0px",
+    marginTop: "0px",
+    ...mapa.get(el),
+  });
+}
+
+describe("polyfill-flex-gap", () => {
+  it("flex row: filhos depois do primeiro ganham margin-left do column-gap", () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 3; i++) container.appendChild(document.createElement("div"));
+    document.body.appendChild(container);
+    const filhos = Array.from(container.children) as HTMLElement[];
+
+    const ler = leitorFalso(
+      new Map<Element, Partial<EstiloLido>>([[container, { display: "flex", flexDirection: "row", columnGap: "12px" }]]),
+    );
+
+    aplicarGapNosFilhos(container, ler);
+
+    expect(filhos[0].style.marginLeft).toBe("");
+    expect(filhos[1].style.marginLeft).toBe("12px");
+    expect(filhos[2].style.marginLeft).toBe("12px");
+    expect(filhos[1].getAttribute("data-flex-gap")).toBe("marginLeft");
+  });
+});
