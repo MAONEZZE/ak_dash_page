@@ -79,7 +79,7 @@ describe("página Financeiro", () => {
 
     const faturamento = within(card("Faturamento"));
     expect(faturamento.getByText(/R\$\s*88\.000,00/)).toBeTruthy();
-    expect(faturamento.getByText(/ticket médio R\$\s*44\.000,00 · 2 vendas/)).toBeTruthy();
+    expect(faturamento.getByText(/ticket médio R\$\s*44\.000,00$/)).toBeTruthy();
 
     expect(within(card("Receita líquida")).getByText(/R\$\s*20\.000,00/)).toBeTruthy();
     expect(within(card("liquidado time comercial")).getByText(/R\$\s*10\.000,00/)).toBeTruthy();
@@ -87,7 +87,7 @@ describe("página Financeiro", () => {
 
     const acumulado = within(card("Acumulado do ano"));
     expect(acumulado.getByText(/R\$\s*118\.000,00/)).toBeTruthy();
-    expect(acumulado.getByText(/receita líquida no ano R\$\s*31\.000,00/)).toBeTruthy();
+    expect(acumulado.getByText(/liquidado ano R\$\s*31\.000,00/)).toBeTruthy();
   });
 
   it("em dia ou semana a receita mostra travessão com a legenda de só por mês", async () => {
