@@ -22,6 +22,53 @@ export function fallbackMinMax(css: string): string {
   });
 }
 
+const PROPRIEDADE_LOGICA = /^(padding|margin|inset)-(inline|block)(-start|-end)?$/;
+const LADOS: Record<string, [string, string]> = { inline: ["left", "right"], block: ["top", "bottom"] };
+
+/** Troca `padding-inline`, `margin-block`, `inset-inline-start` etc. pelas propriedades físicas. */
+export function fisicoNoLugarDeLogico(css: string): string {
+  return css.replace(DECLARACAO, (casa, sep: string, prop: string, valor: string) => {
+    const achado = PROPRIEDADE_LOGICA.exec(prop);
+    if (achado === null) return casa;
+
+    const [, base, eixo, ponta] = achado;
+    const [inicio, fim] = LADOS[eixo];
+    const nome = (lado: string) => (base === "inset" ? lado : `${base}-${lado}`);
+
+    if (ponta !== undefined) {
+      const lado = ponta === "-start" ? inicio : fim;
+      return `${sep}${nome(lado)}:${valor}`;
+    }
+
+    const texto = valor.trim();
+    const importante = texto.endsWith("!important") ? "!important" : "";
+    const tokens = dividirEspacos(texto.slice(0, texto.length - importante.length));
+    if (tokens.length === 0 || tokens.length > 2) return casa;
+
+    const [primeiro, segundo = primeiro] = tokens;
+    return `${sep}${nome(inicio)}:${primeiro}${importante};${nome(fim)}:${segundo}${importante}`;
+  });
+}
+
+/** Divide nos espaços que estão fora de parênteses. */
+function dividirEspacos(texto: string): string[] {
+  const tokens: string[] = [];
+  let profundidade = 0;
+  let atual = "";
+  for (const c of texto) {
+    if (c === "(") profundidade += 1;
+    else if (c === ")") profundidade -= 1;
+    if (/\s/.test(c) && profundidade === 0) {
+      if (atual !== "") tokens.push(atual);
+      atual = "";
+    } else {
+      atual += c;
+    }
+  }
+  if (atual !== "") tokens.push(atual);
+  return tokens;
+}
+
 /** Substitui cada `clamp()`/`min()`/`max()` pelo argumento fluido, até não sobrar nenhum. */
 function valorFluido(valor: string): string {
   let atual = valor;

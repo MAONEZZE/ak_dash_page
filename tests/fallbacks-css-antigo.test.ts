@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackMinMax } from "../build/fallbacks-css-antigo";
+import { fallbackMinMax, fisicoNoLugarDeLogico } from "../build/fallbacks-css-antigo";
 
 describe("fallbackMinMax", () => {
   it.each([
@@ -21,5 +21,18 @@ describe("fallbackMinMax", () => {
     [".a{margin:min(1vw,4px)!important}", ".a{margin:1vw!important;margin:min(1vw,4px)!important}"],
   ])("fallbackMinMax ignora o que não é declaração comum e preserva !important", (entrada, saida) => {
     expect(fallbackMinMax(entrada)).toBe(saida);
+  });
+
+  it.each([
+    [".px-2{padding-inline:calc(var(--spacing) * 2)}", ".px-2{padding-left:calc(var(--spacing) * 2);padding-right:calc(var(--spacing) * 2)}"],
+    [".py-1{padding-block:4px}", ".py-1{padding-top:4px;padding-bottom:4px}"],
+    [".mx{margin-inline:auto}", ".mx{margin-left:auto;margin-right:auto}"],
+    [".m{margin-block:1px 2px}", ".m{margin-top:1px;margin-bottom:2px}"],
+    [".i{inset-inline:0}", ".i{left:0;right:0}"],
+    [".s{padding-inline-start:3px}", ".s{padding-left:3px}"],
+    [".e{margin-inline-end:calc(1px + 2px)!important}", ".e{margin-right:calc(1px + 2px)!important}"],
+    [".a{color:red}", ".a{color:red}"],
+  ])("fisicoNoLugarDeLogico troca propriedades lógicas por físicas", (entrada, saida) => {
+    expect(fisicoNoLugarDeLogico(entrada)).toBe(saida);
   });
 });
