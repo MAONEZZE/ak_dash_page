@@ -22,6 +22,32 @@ export function formatarNumero(valor: number): string {
   return numeroFormatter.format(valor);
 }
 
+const UNIDADES_COMPACTAS = [
+  [1e12, "tri"],
+  [1e9, "bi"],
+  [1e6, "mi"],
+  [1e3, "mil"],
+] as const;
+
+/**
+ * Substitui o `Intl.NumberFormat` com `notation: "compact"`, que o Chrome < 77 ignora.
+ * A saída é idêntica à do Intl pt-BR moderno com `maximumFractionDigits: 0`.
+ */
+export function formatarMoedaCompacta(valor: number): string {
+  const sinal = valor < 0 ? "-" : "";
+  const abs = Math.abs(valor);
+  const r = Math.round(abs);
+  if (r < 1000) return `${sinal}R$ ${r}`;
+
+  let idx = UNIDADES_COMPACTAS.findIndex(([limite]) => r >= limite);
+  let n = Math.round(abs / UNIDADES_COMPACTAS[idx][0]);
+  if (n >= 1000 && idx > 0) {
+    idx -= 1;
+    n = Math.round(abs / UNIDADES_COMPACTAS[idx][0]);
+  }
+  return `${sinal}R$ ${n} ${UNIDADES_COMPACTAS[idx][1]}`;
+}
+
 export function formatarPercentual(parte: number, total: number): string {
   if (total <= 0) return "—";
   return `${Math.round((parte / total) * 100)}%`;
