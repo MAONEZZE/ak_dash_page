@@ -35,8 +35,8 @@ it("mostra o evento e os cards do evento com a conversão inscritos → vendas e
   const bloco = screen.getByRole("region", { name: "Cards do evento" });
   expect([...bloco.querySelectorAll("article")].map((c) => c.textContent)).toEqual([
     "Total (SED)6",
-    "Aprovados3",
     "Pendentes2",
+    "Aprovados3",
     "Rejeitados1",
     "Conversãoinscritos → vendas16,7%",
     "Almoços pagos7",
