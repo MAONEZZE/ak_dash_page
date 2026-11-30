@@ -12,4 +12,14 @@ describe("fallbackMinMax", () => {
   ])("fallbackMinMax gera antes a declaração com o valor fluido", (entrada, saida) => {
     expect(fallbackMinMax(entrada)).toBe(saida);
   });
+
+  it.each([
+    [".mt-\\[clamp\\(2px\\,1vh\\,6px\\)\\]{margin-top:1px}", ".mt-\\[clamp\\(2px\\,1vh\\,6px\\)\\]{margin-top:1px}"],
+    [".g{grid-template-columns:repeat(2,minmax(0,1fr))}", ".g{grid-template-columns:repeat(2,minmax(0,1fr))}"],
+    [":root{--x:min(1vw,4px)}", ":root{--x:min(1vw,4px)}"],
+    [".l{-webkit-line-clamp:2}", ".l{-webkit-line-clamp:2}"],
+    [".a{margin:min(1vw,4px)!important}", ".a{margin:1vw!important;margin:min(1vw,4px)!important}"],
+  ])("fallbackMinMax ignora o que não é declaração comum e preserva !important", (entrada, saida) => {
+    expect(fallbackMinMax(entrada)).toBe(saida);
+  });
 });

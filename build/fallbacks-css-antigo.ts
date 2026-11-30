@@ -7,12 +7,17 @@
  * moderno fica com a última, que é a original.
  */
 
-const DECLARACAO = /([{;])([-a-zA-Z]+):([^;{}]*)(?=[;}])/g;
+const DECLARACAO = /([{;])(-{0,2}[a-zA-Z][-a-zA-Z]*):([^;{}]*)(?=[;}])/g;
 const CHAMADA = /(?<![\w\\-])(clamp|min|max)\(/;
 
 export function fallbackMinMax(css: string): string {
   return css.replace(DECLARACAO, (casa, sep: string, prop: string, valor: string) => {
-    if (!CHAMADA.test(valor)) return casa;
+    // Custom property não aceita fallback por declaração: fica intocada.
+    if (prop.startsWith("--") || !CHAMADA.test(valor)) return casa;
+    if (valor.endsWith("!important")) {
+      const base = valor.slice(0, -"!important".length).trim();
+      return `${sep}${prop}:${valorFluido(base)}!important;${prop}:${valor}`;
+    }
     return `${sep}${prop}:${valorFluido(valor)};${prop}:${valor}`;
   });
 }
