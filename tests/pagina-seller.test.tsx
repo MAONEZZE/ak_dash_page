@@ -13,7 +13,7 @@ const RESPOSTA: RespostaPaginaSeller = {
   periodo: { granularidade: "mes", inicio: "2026-11-01", fim: "2026-11-30" },
   avisos: [],
   sellers: [
-    { id_user: "13", nome: "Lucas", imagem_url: null, numeros_captados: 7, numeros_captados_hoje: 1, meta: null },
+    { id_user: "13", nome: "Lucas", imagem_url: "lucas.png", numeros_captados: 7, numeros_captados_hoje: 1, meta: null },
     { id_user: "4", nome: "Duda", imagem_url: null, numeros_captados: 8, numeros_captados_hoje: 2, meta: 88 },
   ],
 };
@@ -63,6 +63,14 @@ it("mostra o ranking de números captados dos sellers do mês corrente, sem neg�
   expect(pagina.classList.contains("md:h-full")).toBe(true);
   expect(pagina.classList.contains("md:min-h-0")).toBe(true);
   expect(pagina.classList.contains("md:overflow-hidden")).toBe(true);
+});
+
+it("ranking mostra a foto de cada seller antes do nome", async () => {
+  renderizar();
+  const ranking = await screen.findByRole("list", { name: "Ranking Seller" });
+  const linhaLucas = within(ranking).getByText("Lucas").closest("[data-item]") as HTMLElement;
+  const img = linhaLucas.querySelector("img");
+  expect(img?.getAttribute("src")).toMatch(/lucas\.png$/);
 });
 
 it("sem sellers, mostra a mensagem de vazio", async () => {

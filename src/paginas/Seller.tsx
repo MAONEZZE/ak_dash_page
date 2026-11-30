@@ -98,6 +98,7 @@ export function Seller() {
             valor: s.numeros_captados,
             valorHoje: s.numeros_captados_hoje,
             meta: s.meta,
+            imagemUrl: s.imagem_url,
           }))}
           janela={{ inicio: dado.periodo.inicio, fim: dado.periodo.fim }}
           unidade={{ singular: "número", plural: "números" }}
