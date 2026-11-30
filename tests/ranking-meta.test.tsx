@@ -211,4 +211,21 @@ describe("RankingMeta", () => {
     expect(screen.getByText("Acumulado do período")).toBeTruthy();
     expect(screen.queryByText("Acumulado do mês")).toBeNull();
   });
+
+  it("cada linha mostra medalha, foto e nome, nessa ordem; sem foto, a inicial", () => {
+    renderizar([{ ...item("Ana", 30), imagemUrl: "ana.png" }, item("Bia", 10)]);
+
+    const ana = document.querySelector('[data-item="ana"]') as HTMLElement;
+    const medalha = ana.querySelector("[data-posicao]") as HTMLElement;
+    const foto = ana.querySelector("img") as HTMLImageElement;
+    const nome = within(ana).getByText("Ana");
+    expect(foto.getAttribute("src")).toBe("ana.png");
+    expect(foto.style.width).toBe("52px");
+    expect(medalha.compareDocumentPosition(foto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(foto.compareDocumentPosition(nome) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const bia = document.querySelector('[data-item="bia"]') as HTMLElement;
+    expect(bia.querySelector("img")).toBeNull();
+    expect(within(bia).getByText("B")).toBeTruthy();
+  });
 });

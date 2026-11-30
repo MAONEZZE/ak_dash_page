@@ -1,4 +1,5 @@
 import { formatarNumero } from "../lib/formato";
+import { Avatar } from "./Avatar";
 
 /** A largura do trilho da barra é 120% da meta. */
 const TETO_DA_BARRA = 1.2;
@@ -13,6 +14,7 @@ export interface ItemRanking {
   valor: number;
   valorHoje: number;
   meta: number | null;
+  imagemUrl?: string | null;
 }
 
 /**
@@ -112,6 +114,7 @@ function LinhaRanking({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Posicao posicao={posicao} />
+          <Avatar nome={item.nome} imagemUrl={item.imagemUrl ?? null} tamanho={52} />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-[36px] font-medium leading-tight">{item.nome}</span>
           </div>
