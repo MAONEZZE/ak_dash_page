@@ -108,13 +108,14 @@ function LinhaRanking({
   const projecao = decorridos > 0 ? Math.round((valor / decorridos) * total) : valor;
   const pctProjecao = metaValida !== null ? Math.round((projecao / metaValida) * 100) : null;
   const ritmo = total > 0 ? (decorridos / total / TETO_DA_BARRA) * 100 : 0;
+  const metaDiaria = metaValida !== null && total > 0 ? metaValida / total : null;
 
   return (
-    <li data-item={item.id} className="flex flex-col gap-2">
+    <li data-item={item.id} className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Posicao posicao={posicao} />
-          <Avatar nome={item.nome} imagemUrl={item.imagemUrl ?? null} tamanho={52} />
+          <Avatar nome={item.nome} imagemUrl={item.imagemUrl ?? null} tamanho={78} />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-[36px] font-medium leading-tight">{item.nome}</span>
           </div>
@@ -131,7 +132,7 @@ function LinhaRanking({
         </div>
       </div>
 
-      <div className="relative pt-12">
+      <div className="relative pt-10">
         {metaValida !== null &&
           MARCADORES.map((m) => {
             const atingido = valor >= metaValida * m.fracao;
@@ -152,6 +153,7 @@ function LinhaRanking({
               </span>
             );
           })}
+        <div className="relative">
         <div
           className="relative h-2 overflow-hidden rounded-full bg-track"
           role="progressbar"
@@ -164,6 +166,16 @@ function LinhaRanking({
           <span data-segmento="acumulado" className="absolute inset-y-0 left-0" style={{ width: largura(valor), background: VERDE_ESCURO }} />
           <span data-segmento="hoje" className="absolute inset-y-0 left-0" style={{ width: largura(valorHoje), background: VERDE_CLARO }} />
           <span data-ritmo className="absolute inset-y-0 w-px bg-muted" style={{ left: `${ritmo}%` }} />
+        </div>
+        {/* Fora do trilho (overflow-hidden) para cortar a barra passando acima e abaixo dela. */}
+        {metaDiaria !== null && (
+          <span
+            data-meta-diaria
+            title={`Meta diária: ${formatarNumero(Math.round(metaDiaria * 10) / 10)}`}
+            className="absolute -inset-y-2 w-[3px] -translate-x-1/2 rounded-full bg-fogo"
+            style={{ left: `${(Math.min(metaDiaria, escala) / escala) * 100}%` }}
+          />
+        )}
         </div>
       </div>
 
@@ -244,7 +256,7 @@ export function RankingMeta({
       {ordenados.length === 0 ? (
         <p className="text-[28px] text-muted">{vazio}</p>
       ) : (
-        <ol aria-label={rotuloLista} className="flex flex-col gap-4">
+        <ol aria-label={rotuloLista} className="flex flex-col gap-24">
           {ordenados.map((item, i) => (
             <LinhaRanking key={item.id} item={item} posicao={i + 1} decorridos={decorridos} total={total} unidade={unidade} />
           ))}

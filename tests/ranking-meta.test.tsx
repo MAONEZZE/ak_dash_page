@@ -84,6 +84,23 @@ describe("RankingMeta", () => {
     expect(tick).toBeCloseTo((17.5 / 21) * (100 / 1.2), 1); // 69,44
   });
 
+  it("linha vertical corta a barra no valor da meta diária (meta ÷ dias úteis da janela)", () => {
+    renderizar([item("Ana", 30, 6, 42)]); // meta 42 → trilho de 50,4; 21 dias úteis → 2 por dia
+
+    const linha = screen.getByRole("listitem");
+    const metaDiaria = linha.querySelector("[data-meta-diaria]") as HTMLElement;
+    expect(parseFloat(metaDiaria.style.left)).toBeCloseTo((2 / 50.4) * 100, 5);
+    expect(metaDiaria.getAttribute("title")).toBe("Meta diária: 2");
+    // fora do trilho (que corta o que transborda), para passar acima e abaixo da barra
+    expect(screen.getByRole("progressbar").contains(metaDiaria)).toBe(false);
+  });
+
+  it("sem meta, não há linha de meta diária", () => {
+    renderizar([item("Ana", 30, 0, null)]);
+
+    expect(screen.getByRole("listitem").querySelector("[data-meta-diaria]")).toBeNull();
+  });
+
   it("run rate projeta o fechamento do mês: verde se ≥ 100% da meta, laranja se abaixo", () => {
     renderizar([item("Ana", 40), item("Bia", 10)]);
 
@@ -220,7 +237,7 @@ describe("RankingMeta", () => {
     const foto = ana.querySelector("img") as HTMLImageElement;
     const nome = within(ana).getByText("Ana");
     expect(foto.getAttribute("src")).toBe("ana.png");
-    expect(foto.style.width).toBe("52px");
+    expect(foto.style.width).toBe("78px");
     expect(medalha.compareDocumentPosition(foto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(foto.compareDocumentPosition(nome) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
