@@ -151,3 +151,18 @@ it("o run rate do ranking mostra a OTE 100% vinda da API", async () => {
   expect(otes).toHaveLength(RESPOSTA.sdrs.length);
   otes.forEach((ote) => expect(ote.textContent?.replace(/ /g, " ")).toBe("R$ 2.000,00"));
 });
+
+it("mostra os recordes do dia e do mês com o nome do SDR da lista; id desconhecido não aparece", async () => {
+  vi.mocked(buscarPaginaSdr).mockResolvedValueOnce({
+    ...RESPOSTA,
+    recordes: {
+      dia: { id_user: "11", valor: 5, data: "2026-11-03" },
+      mes: { id_user: "999", valor: 80, mes: "2026-10" },
+    },
+  } as RespostaPaginaSdr);
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking SDR" });
+  const dia = document.querySelector('[data-recorde="dia"]') as HTMLElement;
+  expect(dia.textContent).toContain("Juca Silva: 5");
+  expect(document.querySelector('[data-recorde="mes"]')).toBeNull();
+});

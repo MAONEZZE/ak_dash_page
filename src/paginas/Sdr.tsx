@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AvisoFontes } from "../componentes/AvisoFontes";
 import { CardEsqueleto } from "../componentes/CardEsqueleto";
-import { RankingMeta } from "../componentes/RankingMeta";
+import { RankingMeta, type RecordeExibido } from "../componentes/RankingMeta";
 import { useEventoSelecionado } from "../componentes/PillEvento";
 import { buscarPaginaSdr } from "../lib/api";
 import { useAtualizacao } from "../lib/atualizacao";
@@ -87,6 +87,11 @@ export function Sdr() {
     );
   }
 
+  const recordeDe = (r: { id_user: string; valor: number } | null): RecordeExibido | null => {
+    const pessoa = r && dado.sdrs.find((s) => s.id_user === r.id_user);
+    return r && pessoa ? { nome: pessoa.nome, imagemUrl: pessoa.imagem_url, valor: r.valor } : null;
+  };
+
   return (
     <>
       <AvisoFontes avisos={dado.avisos} />
@@ -108,6 +113,7 @@ export function Sdr() {
           badge={dado.inscritos_sed_mes !== null ? `${formatarNumero(dado.inscritos_sed_mes)} inscritos` : null}
           vazio="Nenhum SDR ativo."
           ote100={dado.ote_100}
+          recordes={{ dia: recordeDe(dado.recordes.dia), mes: recordeDe(dado.recordes.mes) }}
         />
       </div>
     </>
