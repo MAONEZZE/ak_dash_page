@@ -288,4 +288,69 @@ describe("RankingMeta", () => {
     expect(bia.querySelector("img")).toBeNull();
     expect(within(bia).getByText("B")).toBeTruthy();
   });
+
+  it("recordes: dia e mês no cabeçalho com foto, nome: valor, nas cores da barra; sem recorde, nada", () => {
+    const { container } = render(
+      <RankingMeta
+        titulo="Ranking SDR — Inscritos gerados"
+        rotuloLista="Ranking SDR"
+        itens={[item("Ana", 30)]}
+        janela={NOVEMBRO}
+        unidade={{ singular: "inscrição", plural: "inscrições" }}
+        legendaHoje="Inscrições de hoje"
+        vazio="Nenhum SDR ativo."
+        agora={AGORA}
+        recordes={{
+          dia: { nome: "Ana", imagemUrl: "ana.png", valor: 12 },
+          mes: { nome: "Juca", imagemUrl: null, valor: 180 },
+        }}
+      />,
+    );
+    const header = container.querySelector("header") as HTMLElement;
+
+    const dia = header.querySelector('[data-recorde="dia"]') as HTMLElement;
+    expect(dia.textContent).toContain("Ana: 12");
+    expect(dia.getAttribute("title")).toBe("Recorde no dia");
+    expect(dia.querySelector("img")?.getAttribute("src")).toBe("ana.png");
+    expect(dia.querySelector("[data-recorde-valor]")?.getAttribute("style")).toContain("var(--color-accent)");
+
+    const mes = header.querySelector('[data-recorde="mes"]') as HTMLElement;
+    expect(mes.textContent).toContain("Juca: 180");
+    expect(mes.getAttribute("title")).toBe("Recorde no mês");
+    expect(mes.querySelector("[data-recorde-valor]")?.getAttribute("style")).toContain("var(--color-ok-claro)");
+
+    expect(header.querySelector("[data-recordes]")?.textContent).toContain("|");
+    cleanup();
+
+    render(
+      <RankingMeta
+        titulo="Ranking SDR — Inscritos gerados"
+        rotuloLista="Ranking SDR"
+        itens={[item("Ana", 30)]}
+        janela={NOVEMBRO}
+        unidade={{ singular: "inscrição", plural: "inscrições" }}
+        legendaHoje="Inscrições de hoje"
+        vazio="Nenhum SDR ativo."
+        agora={AGORA}
+        recordes={{ dia: null, mes: null }}
+      />,
+    );
+    expect(document.querySelector("[data-recordes]")).toBeNull();
+    cleanup();
+
+    render(
+      <RankingMeta
+        titulo="Ranking SDR — Inscritos gerados"
+        rotuloLista="Ranking SDR"
+        itens={[item("Ana", 30)]}
+        janela={NOVEMBRO}
+        unidade={{ singular: "inscrição", plural: "inscrições" }}
+        legendaHoje="Inscrições de hoje"
+        vazio="Nenhum SDR ativo."
+        agora={AGORA}
+        recordes={{ dia: null, mes: { nome: "Juca", imagemUrl: null, valor: 180 } }}
+      />,
+    );
+    expect(document.querySelector("[data-recordes]")?.textContent).not.toContain("|");
+  });
 });

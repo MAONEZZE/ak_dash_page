@@ -17,6 +17,12 @@ export interface ItemRanking {
   imagemUrl?: string | null;
 }
 
+export interface RecordeExibido {
+  nome: string;
+  imagemUrl: string | null;
+  valor: number;
+}
+
 /** Comissão (% da OTE) pela faixa de medalha atingida: fração da meta < 0,7 → 0; senão 70, 80, 90, 100 ou 120. */
 export function faixaOte(fracao: number): number {
   if (fracao >= 1.2) return 120;
@@ -83,6 +89,18 @@ function Posicao({ posicao }: { posicao: number }) {
   return (
     <span data-posicao={`${posicao}º`} className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-track text-[24px] font-semibold text-muted">
       {posicao}º
+    </span>
+  );
+}
+
+function Recorde({ tipo, recorde, cor }: { tipo: "dia" | "mes"; recorde: RecordeExibido; cor: string }) {
+  const rotulo = tipo === "dia" ? "Recorde no dia" : "Recorde no mês";
+  return (
+    <span data-recorde={tipo} title={rotulo} aria-label={`${rotulo}: ${recorde.nome}, ${recorde.valor}`} className="flex items-center gap-1.5">
+      <Avatar nome={recorde.nome} imagemUrl={recorde.imagemUrl} tamanho={32} />
+      <span>
+        {recorde.nome}: <strong data-recorde-valor style={{ color: cor }}>{formatarNumero(recorde.valor)}</strong>
+      </span>
     </span>
   );
 }
@@ -234,6 +252,7 @@ export function RankingMeta({
   vazio,
   agora = new Date(),
   ote100 = null,
+  recordes = null,
 }: {
   titulo: string;
   rotuloLista: string;
@@ -245,6 +264,7 @@ export function RankingMeta({
   vazio: string;
   agora?: Date;
   ote100?: number | null;
+  recordes?: { dia: RecordeExibido | null; mes: RecordeExibido | null } | null;
 }) {
   const ordenados = [...itens].sort((a, b) => b.valor - a.valor);
   const metaDoMes = ordenados.reduce((soma, i) => soma + (i.meta ?? 0), 0);
@@ -280,6 +300,13 @@ export function RankingMeta({
           {badge !== null && (
             <span data-total-geral className="rounded-full bg-track px-2.5 py-0.5 font-bold">
               {badge}
+            </span>
+          )}
+          {(recordes?.dia || recordes?.mes) && (
+            <span data-recordes className="flex items-center gap-2">
+              {recordes.dia && <Recorde tipo="dia" recorde={recordes.dia} cor={VERDE_CLARO} />}
+              {recordes.dia && recordes.mes && <span>|</span>}
+              {recordes.mes && <Recorde tipo="mes" recorde={recordes.mes} cor={VERDE_ESCURO} />}
             </span>
           )}
         </div>
