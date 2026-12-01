@@ -5,7 +5,7 @@
 // e o badge opcional.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { diasUteisDecorridos, type ItemRanking, RankingMeta } from "../src/componentes/RankingMeta";
+import { diasUteisDecorridos, faixaOte, type ItemRanking, RankingMeta } from "../src/componentes/RankingMeta";
 
 afterEach(() => cleanup());
 
@@ -143,6 +143,13 @@ describe("RankingMeta", () => {
     expect(diasUteisDecorridos("2026-11-01", "2026-11-25", AGORA)).toEqual({ decorridos: 17.5, total: 18 });
     expect(diasUteisDecorridos("2026-10-01", "2026-10-31", AGORA)).toEqual({ decorridos: 22, total: 22 });
     expect(diasUteisDecorridos("2026-12-01", "2026-12-31", AGORA)).toEqual({ decorridos: 0, total: 23 });
+  });
+
+  it("faixaOte: abaixo de 70% é 0; depois 70, 80, 90, 100 e 120 por faixa de medalha", () => {
+    const pares: [number, number][] = [[0, 0], [0.69, 0], [0.7, 70], [0.79, 70], [0.8, 80], [0.9, 90], [0.99, 90], [1, 100], [1.19, 100], [1.2, 120], [3, 120]];
+    for (const [fracao, esperado] of pares) {
+      expect(faixaOte(fracao)).toBe(esperado);
+    }
   });
 
   it("cabeçalho mostra o início e o fim da janela e a meta sem data", () => {

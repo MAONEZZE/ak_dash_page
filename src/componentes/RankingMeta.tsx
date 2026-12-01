@@ -17,6 +17,16 @@ export interface ItemRanking {
   imagemUrl?: string | null;
 }
 
+/** Comissão (% da OTE) pela faixa de medalha atingida: fração da meta < 0,7 → 0; senão 70, 80, 90, 100 ou 120. */
+export function faixaOte(fracao: number): number {
+  if (fracao >= 1.2) return 120;
+  if (fracao >= 1) return 100;
+  if (fracao >= 0.9) return 90;
+  if (fracao >= 0.8) return 80;
+  if (fracao >= 0.7) return 70;
+  return 0;
+}
+
 /**
  * Dias seg–sex decorridos da janela em `agora`, com o dia de hoje fracionado pela hora; `total` = dias seg–sex da janela.
  */
