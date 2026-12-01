@@ -115,3 +115,18 @@ it("pede o ranking com o período do filtro da URL", async () => {
   await screen.findByRole("list", { name: "Ranking Seller" });
   expect(buscarPaginaSeller).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-09" });
 });
+
+it("mostra os recordes do dia e do mês com o nome do seller da lista; id desconhecido não aparece", async () => {
+  vi.mocked(buscarPaginaSeller).mockResolvedValueOnce({
+    ...RESPOSTA,
+    recordes: {
+      dia: { id_user: "13", valor: 7, data: "2026-11-02" },
+      mes: { id_user: "999", valor: 80, mes: "2026-10" },
+    },
+  });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking Seller" });
+  const dia = document.querySelector('[data-recorde="dia"]') as HTMLElement;
+  expect(dia.textContent).toContain("Lucas: 7");
+  expect(document.querySelector('[data-recorde="mes"]')).toBeNull();
+});

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AvisoFontes } from "../componentes/AvisoFontes";
 import { CardEsqueleto } from "../componentes/CardEsqueleto";
-import { RankingMeta } from "../componentes/RankingMeta";
+import { RankingMeta, type RecordeExibido } from "../componentes/RankingMeta";
 import { buscarPaginaSeller } from "../lib/api";
 import { useAtualizacao } from "../lib/atualizacao";
 import { useFiltrosAtuais } from "../lib/periodo";
@@ -85,6 +85,11 @@ export function Seller() {
     );
   }
 
+  const recordeDe = (r: { id_user: string; valor: number } | null): RecordeExibido | null => {
+    const pessoa = r && dado.sellers.find((s) => s.id_user === r.id_user);
+    return r && pessoa ? { nome: pessoa.nome, imagemUrl: pessoa.imagem_url, valor: r.valor } : null;
+  };
+
   return (
     <>
       <AvisoFontes avisos={dado.avisos} />
@@ -105,6 +110,7 @@ export function Seller() {
           legendaHoje="Números de hoje"
           vazio="Nenhum seller ativo."
           ote100={dado.ote_100}
+          recordes={{ dia: recordeDe(dado.recordes.dia), mes: recordeDe(dado.recordes.mes) }}
         />
       </div>
     </>
