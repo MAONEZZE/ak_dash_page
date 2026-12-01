@@ -12,6 +12,8 @@ import { Seller } from "../src/paginas/Seller";
 const RESPOSTA: RespostaPaginaSeller = {
   periodo: { granularidade: "mes", inicio: "2026-11-01", fim: "2026-11-30" },
   avisos: [],
+  ote_100: null,
+  recordes: { dia: null, mes: null },
   sellers: [
     { id_user: "13", nome: "Lucas", imagem_url: "lucas.png", numeros_captados: 7, numeros_captados_hoje: 1, meta: null },
     { id_user: "4", nome: "Duda", imagem_url: null, numeros_captados: 8, numeros_captados_hoje: 2, meta: 88 },

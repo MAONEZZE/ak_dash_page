@@ -26,6 +26,8 @@ function sdr(parcial: Pick<SdrPaginaSdr, "id_user" | "nome" | "posicao" | "inscr
 const RESPOSTA: RespostaPaginaSdr = {
   periodo: { granularidade: "mes", inicio: "2026-11-01", fim: "2026-11-30" },
   avisos: [],
+  ote_100: null,
+  recordes: { dia: null, mes: null },
   evento: { id: "e1", titulo: "Imersão Alta Cadência", data: "2026-12-02T16:00:00+00:00", capacidade: 80 },
   janela: { inicio: "2026-11-01", fim: "2026-12-01" },
   mes_ranking: { inicio: "2026-11-01", fim: "2026-11-30" },

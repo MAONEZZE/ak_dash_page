@@ -527,6 +527,9 @@ export interface EventoPaginaSdr {
 export interface RespostaPaginaSdr {
   periodo: Periodo;
   avisos: string[];
+  /** Valor (R$) de 100% da OTE (env OTE_100); `null` sem OTE. */
+  ote_100: number | null;
+  recordes: Recordes;
   evento: EventoPaginaSdr | null;
   /** `null` sem evento ou sem inscrição antes da véspera. */
   janela: { inicio: string; fim: string } | null;
@@ -538,6 +541,27 @@ export interface RespostaPaginaSdr {
   inscritos_sed_mes: number | null;
   /** Em ordem de posição do ranking. */
   sdrs: SdrPaginaSdr[];
+}
+
+// ---- recordes (/sdr e /seller) ----
+/** Melhor dia de uma pessoa ativa em todo o histórico. */
+export interface RecordeDia {
+  id_user: string;
+  valor: number;
+  /** YYYY-MM-DD */
+  data: string;
+}
+/** Melhor mês do calendário de uma pessoa ativa em todo o histórico. */
+export interface RecordeMes {
+  id_user: string;
+  valor: number;
+  /** YYYY-MM */
+  mes: string;
+}
+export interface Recordes {
+  /** `null` sem valor > 0 no histórico. */
+  dia: RecordeDia | null;
+  mes: RecordeMes | null;
 }
 
 // ---- /seller ----
@@ -555,6 +579,9 @@ export interface SellerPaginaSeller {
 export interface RespostaPaginaSeller {
   periodo: Periodo;
   avisos: string[];
+  /** Valor (R$) de 100% da OTE (env OTE_100); `null` sem OTE. */
+  ote_100: number | null;
+  recordes: Recordes;
   /** Sellers ativos, por id. */
   sellers: SellerPaginaSeller[];
 }
