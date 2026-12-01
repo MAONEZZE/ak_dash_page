@@ -180,7 +180,7 @@ function LinhaRanking({
       </div>
 
       <p data-run-rate className="text-[26px] text-muted">
-        Run rate · previsão de fechamento:{" "}
+        previsão de fechamento:{" "}
         <span className={`font-semibold ${pctProjecao !== null && pctProjecao >= 100 ? "text-ok" : "text-fogo"}`}>
           {formatarNumero(projecao)} {projecao === 1 ? unidade.singular : unidade.plural}
           {pctProjecao !== null && ` (${pctProjecao}% da meta)`}
