@@ -82,9 +82,11 @@ function Bolinha({ cor }: { cor: string }) {
 }
 
 const MARCADORES = [
-  { fracao: 0.7, rotulo: "70% da meta", cor: CORES_MEDALHA[2], trofeu: false },
-  { fracao: 1, rotulo: "100% da meta", cor: CORES_MEDALHA[0], trofeu: false },
-  { fracao: TETO_DA_BARRA, rotulo: "120% da meta", cor: CORES_MEDALHA[0], trofeu: true },
+  { fracao: 0.7, rotulo: "70% da meta", medalha: "papelao", cor: "var(--color-papelao)", trofeu: false },
+  { fracao: 0.8, rotulo: "80% da meta", medalha: "bronze", cor: "var(--color-bronze)", trofeu: false },
+  { fracao: 0.9, rotulo: "90% da meta", medalha: "prata", cor: "var(--color-prata)", trofeu: false },
+  { fracao: 1, rotulo: "100% da meta", medalha: "ouro", cor: "var(--color-ouro)", trofeu: false },
+  { fracao: TETO_DA_BARRA, rotulo: "120% da meta", medalha: "diamante", cor: "var(--color-diamante)", trofeu: true },
 ];
 
 function LinhaRanking({
@@ -141,6 +143,7 @@ function LinhaRanking({
               <span
                 key={m.rotulo}
                 data-marcador={m.fracao}
+                data-medalha={m.medalha}
                 data-atingido={atingido ? "true" : "false"}
                 title={m.rotulo}
                 className="absolute top-0 flex"

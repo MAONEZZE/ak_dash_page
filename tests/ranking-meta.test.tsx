@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // Card de ranking contra a meta: valor acumulado do mês (Pipedrive) contra a meta do mês, com o dia
-// em verde claro e o acumulado em verde escuro, marcadores 70/100/120%, tick de ritmo, run rate
+// em verde claro e o acumulado em verde escuro, marcadores 70/80/90/100/120%, tick de ritmo, run rate
 // e o badge opcional.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -76,12 +76,29 @@ describe("RankingMeta", () => {
     expect(segmento("acumulado").compareDocumentPosition(segmento("hoje")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-label")).toBe("Inscrições de Ana");
 
-    // 30 de 40: passou 70% (28), não passou 100% nem 120%
+    // 30 de 40 (75%): passou 70%, não passou 80%, 90%, 100% nem 120%
     const atingidos = Array.from(linha.querySelectorAll("[data-marcador]")).map((m) => m.getAttribute("data-atingido"));
-    expect(atingidos).toEqual(["true", "false", "false"]);
+    expect(atingidos).toEqual(["true", "false", "false", "false", "false"]);
 
     const tick = parseFloat((linha.querySelector("[data-ritmo]") as HTMLElement).style.left);
     expect(tick).toBeCloseTo((17.5 / 21) * (100 / 1.2), 1); // 69,44
+  });
+
+  it("barra tem 5 marcadores: papelão 70%, bronze 80%, prata 90%, ouro 100% e troféu de diamante 120%", () => {
+    renderizar([item("Ana", 37)]); // meta 40, ou seja 92,5%
+
+    const marcadores = Array.from(screen.getByRole("listitem").querySelectorAll("[data-marcador]"));
+    expect(marcadores.map((m) => m.getAttribute("data-marcador"))).toEqual(["0.7", "0.8", "0.9", "1", "1.2"]);
+    expect(marcadores.map((m) => m.getAttribute("data-medalha"))).toEqual(["papelao", "bronze", "prata", "ouro", "diamante"]);
+    expect(marcadores.map((m) => m.getAttribute("data-atingido"))).toEqual(["true", "true", "true", "false", "false"]);
+    expect(marcadores.map((m) => m.getAttribute("title"))).toEqual([
+      "70% da meta",
+      "80% da meta",
+      "90% da meta",
+      "100% da meta",
+      "120% da meta",
+    ]);
+    expect(marcadores.map((m) => m.querySelector('path[d^="M8 21h8"]') !== null)).toEqual([false, false, false, false, true]);
   });
 
   it("linha vertical corta a barra no valor da meta diária (meta ÷ dias úteis da janela)", () => {
