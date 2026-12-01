@@ -99,6 +99,17 @@ it("número captado de um seller sobe no refresh → toca o plin de seller", asy
   expect(plin).toHaveBeenCalledWith("seller");
 });
 
+it("o run rate do ranking mostra a OTE 100% vinda da API", async () => {
+  vi.mocked(buscarPaginaSeller).mockResolvedValueOnce({ ...RESPOSTA, ote_100: 2000 });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking Seller" });
+  const otes = document.querySelectorAll("[data-ote]");
+  expect(otes.length).toBeGreaterThan(0);
+  otes.forEach((el) => {
+    expect(el.textContent?.replace(/ /g, " ")).toBe("R$ 2.000,00");
+  });
+});
+
 it("pede o ranking com o período do filtro da URL", async () => {
   renderizar("/seller?granularidade=mes&periodo=2026-09");
   await screen.findByRole("list", { name: "Ranking Seller" });

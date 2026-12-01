@@ -104,6 +104,7 @@ export function Seller() {
           unidade={{ singular: "número", plural: "números" }}
           legendaHoje="Números de hoje"
           vazio="Nenhum seller ativo."
+          ote100={dado.ote_100}
         />
       </div>
     </>
