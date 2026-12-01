@@ -17,7 +17,7 @@ const NOVEMBRO = { inicio: "2026-11-01", fim: "2026-11-30" };
 // Quarta, 25/11, meio-dia: 17 dias úteis antes + meio dia de 21.
 const AGORA = new Date(2026, 10, 25, 12, 0);
 
-function renderizar(itens: ItemRanking[], badge: string | null = "57 inscritos") {
+function renderizar(itens: ItemRanking[], badge: string | null = "57 inscritos", ote100: number | null = null) {
   render(
     <RankingMeta
       titulo="Ranking SDR — Inscritos gerados"
@@ -29,6 +29,7 @@ function renderizar(itens: ItemRanking[], badge: string | null = "57 inscritos")
       badge={badge}
       vazio="Nenhum SDR ativo."
       agora={AGORA}
+      ote100={ote100}
     />,
   );
 }
@@ -126,6 +127,24 @@ describe("RankingMeta", () => {
     expect(valorAna.textContent).toBe("48 inscrições (120% da meta)"); // 40 / 17,5 × 21
     expect(valorAna.classList.contains("text-ok")).toBe(true);
     expect((bia.querySelector("[data-run-rate] span") as HTMLElement).classList.contains("text-fogo")).toBe(true);
+  });
+
+  it("run rate traz previsão de bonificação, comissão atual em % e OTE 100%; sem meta mostra —; sem OTE não mostra", () => {
+    const textoRunRate = () => (document.querySelector("[data-run-rate]") as HTMLElement).textContent!.replace(/ /g, " ");
+
+    renderizar([item("Ana", 30)], null, 2000); // meta 40, AGORA: projeção 36 = 90%; atual 75%
+    expect(textoRunRate()).toBe(
+      "previsão de fechamento: 36 inscrições (90% da meta) | previsão bonificação: R$ 1.800,00 | comissão atual: 70% | OTE 100%: R$ 2.000,00",
+    );
+    cleanup();
+
+    renderizar([item("Ana", 30, 0, null)], null, 2000);
+    expect(textoRunRate()).toBe("previsão de fechamento: 36 inscrições | previsão bonificação: — | comissão atual: — | OTE 100%: R$ 2.000,00");
+    cleanup();
+
+    renderizar([item("Ana", 30)], null, null);
+    expect(textoRunRate()).toBe("previsão de fechamento: 36 inscrições (90% da meta)");
+    expect(document.querySelector("[data-ote]")).toBeNull();
   });
 
   it("sem meta: sem marcadores, sem % e barra vazia", () => {

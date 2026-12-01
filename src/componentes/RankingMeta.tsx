@@ -1,4 +1,4 @@
-import { formatarNumero } from "../lib/formato";
+import { formatarMoeda, formatarNumero } from "../lib/formato";
 import { Avatar } from "./Avatar";
 
 /** A largura do trilho da barra é 120% da meta. */
@@ -105,12 +105,14 @@ function LinhaRanking({
   decorridos,
   total,
   unidade,
+  ote100,
 }: {
   item: ItemRanking;
   posicao: number;
   decorridos: number;
   total: number;
   unidade: { singular: string; plural: string };
+  ote100: number | null;
 }) {
   const { valor, valorHoje, meta } = item;
   const metaValida = meta !== null && meta > 0 ? meta : null;
@@ -198,6 +200,20 @@ function LinhaRanking({
           {formatarNumero(projecao)} {projecao === 1 ? unidade.singular : unidade.plural}
           {pctProjecao !== null && ` (${pctProjecao}% da meta)`}
         </span>
+        {ote100 !== null && (
+          <>
+            {" | previsão bonificação: "}
+            <span className="font-semibold" data-previsao-bonificacao>
+              {metaValida !== null ? formatarMoeda((faixaOte(projecao / metaValida) / 100) * ote100) : "—"}
+            </span>
+            {" | comissão atual: "}
+            <span className="font-semibold" data-comissao>
+              {metaValida !== null ? `${faixaOte(valor / metaValida)}%` : "—"}
+            </span>
+            {" | OTE 100%: "}
+            <span className="font-semibold" data-ote>{formatarMoeda(ote100)}</span>
+          </>
+        )}
       </p>
     </li>
   );
@@ -217,6 +233,7 @@ export function RankingMeta({
   badge = null,
   vazio,
   agora = new Date(),
+  ote100 = null,
 }: {
   titulo: string;
   rotuloLista: string;
@@ -227,6 +244,7 @@ export function RankingMeta({
   badge?: string | null;
   vazio: string;
   agora?: Date;
+  ote100?: number | null;
 }) {
   const ordenados = [...itens].sort((a, b) => b.valor - a.valor);
   const metaDoMes = ordenados.reduce((soma, i) => soma + (i.meta ?? 0), 0);
@@ -271,7 +289,7 @@ export function RankingMeta({
       ) : (
         <ol aria-label={rotuloLista} className="flex flex-col gap-24">
           {ordenados.map((item, i) => (
-            <LinhaRanking key={item.id} item={item} posicao={i + 1} decorridos={decorridos} total={total} unidade={unidade} />
+            <LinhaRanking key={item.id} item={item} posicao={i + 1} decorridos={decorridos} total={total} unidade={unidade} ote100={ote100} />
           ))}
         </ol>
       )}
