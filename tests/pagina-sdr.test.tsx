@@ -141,3 +141,13 @@ it("inscrição de um SDR sobe no refresh → toca o som de inscrito", async () 
   expect(tocarArquivo).toHaveBeenCalledTimes(1);
   expect(tocarArquivo).toHaveBeenCalledWith("inscrito");
 });
+
+it("o run rate do ranking mostra a OTE 100% vinda da API", async () => {
+  vi.mocked(buscarPaginaSdr).mockResolvedValueOnce({ ...RESPOSTA, ote_100: 2000 });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking SDR" });
+  const otes = document.querySelectorAll("[data-ote]");
+  expect(otes.length).toBeGreaterThan(0);
+  expect(otes).toHaveLength(RESPOSTA.sdrs.length);
+  otes.forEach((ote) => expect(ote.textContent?.replace(/ /g, " ")).toBe("R$ 2.000,00"));
+});

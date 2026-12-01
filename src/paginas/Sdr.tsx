@@ -107,6 +107,7 @@ export function Sdr() {
           legendaHoje="Inscrições de hoje"
           badge={dado.inscritos_sed_mes !== null ? `${formatarNumero(dado.inscritos_sed_mes)} inscritos` : null}
           vazio="Nenhum SDR ativo."
+          ote100={dado.ote_100}
         />
       </div>
     </>
