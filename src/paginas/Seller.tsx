@@ -85,10 +85,10 @@ export function Seller() {
     );
   }
 
-  const recordeDe = (r: { id_user: string; valor: number } | null): RecordeExibido | null => {
-    const pessoa = r && dado.sellers.find((s) => s.id_user === r.id_user);
-    return r && pessoa ? { nome: pessoa.nome, imagemUrl: pessoa.imagem_url, valor: r.valor } : null;
-  };
+  const dia = dado.recordes.dia;
+  const pessoaDoRecorde = dia && dado.sellers.find((s) => s.id_user === dia.id_user);
+  const recordeDia: RecordeExibido | null =
+    dia && pessoaDoRecorde ? { nome: pessoaDoRecorde.nome, imagemUrl: pessoaDoRecorde.imagem_url, valor: dia.valor } : null;
 
   return (
     <>
@@ -106,11 +106,12 @@ export function Seller() {
             imagemUrl: s.imagem_url,
           }))}
           janela={{ inicio: dado.periodo.inicio, fim: dado.periodo.fim }}
+          diasUteis={dado.dias_uteis}
           unidade={{ singular: "número", plural: "números" }}
           legendaHoje="Números de hoje"
           vazio="Nenhum seller ativo."
           ote100={dado.ote_100}
-          recordes={{ dia: recordeDe(dado.recordes.dia), mes: recordeDe(dado.recordes.mes) }}
+          recordeDia={recordeDia}
         />
       </div>
     </>

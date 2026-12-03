@@ -1,3 +1,4 @@
+import type { DiasUteis } from "../lib/tipos-api";
 import { formatarMoeda, formatarNumero } from "../lib/formato";
 import { Avatar } from "./Avatar";
 
@@ -31,26 +32,6 @@ export function faixaOte(fracao: number): number {
   if (fracao >= 0.8) return 80;
   if (fracao >= 0.7) return 70;
   return 0;
-}
-
-/**
- * Dias seg–sex decorridos da janela em `agora`, com o dia de hoje fracionado pela hora; `total` = dias seg–sex da janela.
- */
-export function diasUteisDecorridos(inicio: string, fim: string, agora: Date): { decorridos: number; total: number } {
-  const [ai, mi, di] = inicio.split("-").map(Number);
-  const [af, mf, df] = fim.split("-").map(Number);
-  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
-  const ultimo = new Date(af, mf - 1, df);
-  let total = 0;
-  let decorridos = 0;
-  for (let dia = new Date(ai, mi - 1, di); dia <= ultimo; dia = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + 1)) {
-    const diaSemana = dia.getDay();
-    if (diaSemana === 0 || diaSemana === 6) continue;
-    total++;
-    if (dia < hoje) decorridos++;
-    else if (dia.getTime() === hoje.getTime()) decorridos += (agora.getTime() - hoje.getTime()) / 86_400_000;
-  }
-  return { decorridos, total };
 }
 
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -93,13 +74,17 @@ function Posicao({ posicao }: { posicao: number }) {
   );
 }
 
-function Recorde({ tipo, recorde, cor }: { tipo: "dia" | "mes"; recorde: RecordeExibido; cor: string }) {
-  const rotulo = tipo === "dia" ? "Recorde no dia" : "Recorde no mês";
+function RecordeDoDia({ recorde }: { recorde: RecordeExibido }) {
   return (
-    <span data-recorde={tipo} title={rotulo} aria-label={`${rotulo}: ${recorde.nome}, ${recorde.valor}`} className="flex items-center gap-1.5">
-      <Avatar nome={recorde.nome} imagemUrl={recorde.imagemUrl} tamanho={32} />
+    <span
+      data-recorde="dia"
+      title="Recorde no dia"
+      aria-label={`Recorde no dia: ${recorde.nome}, ${recorde.valor}`}
+      className="flex shrink-0 items-center gap-2.5 text-[41px] text-muted"
+    >
+      <Avatar nome={recorde.nome} imagemUrl={recorde.imagemUrl} tamanho={54} />
       <span>
-        {recorde.nome}: <strong data-recorde-valor style={{ color: cor }}>{formatarNumero(recorde.valor)}</strong>
+        {recorde.nome}: <strong data-recorde-valor style={{ color: VERDE_CLARO }}>{formatarNumero(recorde.valor)}</strong>
       </span>
     </span>
   );
@@ -250,9 +235,9 @@ export function RankingMeta({
   legendaHoje,
   badge = null,
   vazio,
-  agora = new Date(),
+  diasUteis,
   ote100 = null,
-  recordes = null,
+  recordeDia = null,
 }: {
   titulo: string;
   rotuloLista: string;
@@ -262,13 +247,14 @@ export function RankingMeta({
   legendaHoje: string;
   badge?: string | null;
   vazio: string;
-  agora?: Date;
+  /** Dias úteis do período vindos da API: hoje conta inteiro; mês inteiro = DIAS_MES. */
+  diasUteis: DiasUteis;
   ote100?: number | null;
-  recordes?: { dia: RecordeExibido | null; mes: RecordeExibido | null } | null;
+  recordeDia?: RecordeExibido | null;
 }) {
   const ordenados = [...itens].sort((a, b) => b.valor - a.valor);
   const metaDoMes = ordenados.reduce((soma, i) => soma + (i.meta ?? 0), 0);
-  const { decorridos, total } = janela ? diasUteisDecorridos(janela.inicio, janela.fim, agora) : { decorridos: 0, total: 0 };
+  const { decorridos, total } = diasUteis;
   // Até 2 pessoas, tamanho cheio; com mais, tudo encolhe na proporção 2 ÷ pessoas para caber no card.
   const escala = Math.min(1, 2 / Math.max(ordenados.length, 1));
 
@@ -277,39 +263,35 @@ export function RankingMeta({
       className="flex h-full min-h-0 flex-col overflow-y-auto rounded-[16px] bg-surface p-6 shadow-sm"
       aria-label={titulo}
     >
-      <div data-escala={escala} className="flex flex-col gap-5" style={{ zoom: escala }}>
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <Trofeu cor="var(--color-fogo)" tamanho={44} />
-          <h2 className="text-[40px] font-semibold">{titulo}</h2>
+      <div data-escala={escala} className="flex flex-col gap-[50px]" style={{ zoom: escala }}>
+      <header className="flex items-start justify-between gap-x-4">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <Trofeu cor="var(--color-fogo)" tamanho={44} />
+            <h2 className="text-[40px] font-semibold">{titulo}</h2>
+          </div>
+          <div data-info-ranking className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[24px] text-muted">
+            {janela && (
+              <span data-periodo className="rounded-full bg-track px-2.5 py-0.5 font-semibold">
+                {`${ddmm(janela.inicio)} - ${ddmm(janela.fim)}`}
+              </span>
+            )}
+            <span>
+              Meta: <strong>{formatarNumero(metaDoMes)}</strong>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1"><Bolinha cor={VERDE_ESCURO} /> Acumulado do período</span>
+              <span>·</span>
+              <span className="flex items-center gap-1"><Bolinha cor={VERDE_CLARO} /> {legendaHoje}</span>
+            </span>
+            {badge !== null && (
+              <span data-total-geral className="rounded-full bg-track px-2.5 py-0.5 font-bold">
+                {badge}
+              </span>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[24px] text-muted">
-          {janela && (
-            <span data-periodo className="rounded-full bg-track px-2.5 py-0.5 font-semibold">
-              {`${ddmm(janela.inicio)} - ${ddmm(janela.fim)}`}
-            </span>
-          )}
-          <span>
-            Meta: <strong>{formatarNumero(metaDoMes)}</strong>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="flex items-center gap-1"><Bolinha cor={VERDE_ESCURO} /> Acumulado do período</span>
-            <span>·</span>
-            <span className="flex items-center gap-1"><Bolinha cor={VERDE_CLARO} /> {legendaHoje}</span>
-          </span>
-          {badge !== null && (
-            <span data-total-geral className="rounded-full bg-track px-2.5 py-0.5 font-bold">
-              {badge}
-            </span>
-          )}
-          {(recordes?.dia || recordes?.mes) && (
-            <span data-recordes className="flex items-center gap-2">
-              {recordes.dia && <Recorde tipo="dia" recorde={recordes.dia} cor={VERDE_CLARO} />}
-              {recordes.dia && recordes.mes && <span>|</span>}
-              {recordes.mes && <Recorde tipo="mes" recorde={recordes.mes} cor={VERDE_ESCURO} />}
-            </span>
-          )}
-        </div>
+        {recordeDia && <RecordeDoDia recorde={recordeDia} />}
       </header>
       {ordenados.length === 0 ? (
         <p className="text-[28px] text-muted">{vazio}</p>

@@ -346,6 +346,8 @@ export interface RespostaFunil {
   contas: ContaFunil[];
   /** Métricas do Pipedrive de negócios sem etiqueta de conta: só entram no consolidado. */
   sem_conta: MetricasConta;
+  /** Total de números captados do canal quando não é a soma das contas (Instagram: fonte do ranking de seller); `null` = somar as contas. */
+  numeros_captados_total: number | null;
   /** Meta de números captados no período (sellers ligados às contas); null sem seller ou sem meta. */
   meta_numeros_captados: number | null;
 }
@@ -530,6 +532,8 @@ export interface RespostaPaginaSdr {
   /** Valor (R$) de 100% da OTE (env OTE_100); `null` sem OTE. */
   ote_100: number | null;
   recordes: Recordes;
+  /** Dias úteis do período para a previsão de fechamento: `decorridos` conta hoje inteiro (nunca passa do total); `total` = DIAS_MES no mês inteiro. */
+  dias_uteis: DiasUteis;
   evento: EventoPaginaSdr | null;
   /** `null` sem evento ou sem inscrição antes da véspera. */
   janela: { inicio: string; fim: string } | null;
@@ -582,6 +586,8 @@ export interface RespostaPaginaSeller {
   /** Valor (R$) de 100% da OTE (env OTE_100); `null` sem OTE. */
   ote_100: number | null;
   recordes: Recordes;
+  /** Dias úteis do período para a previsão de fechamento: `decorridos` conta hoje inteiro (nunca passa do total); `total` = DIAS_MES no mês inteiro. */
+  dias_uteis: DiasUteis;
   /** Sellers ativos, por id. */
   sellers: SellerPaginaSeller[];
 }

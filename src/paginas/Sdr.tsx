@@ -87,10 +87,10 @@ export function Sdr() {
     );
   }
 
-  const recordeDe = (r: { id_user: string; valor: number } | null): RecordeExibido | null => {
-    const pessoa = r && dado.sdrs.find((s) => s.id_user === r.id_user);
-    return r && pessoa ? { nome: pessoa.nome, imagemUrl: pessoa.imagem_url, valor: r.valor } : null;
-  };
+  const dia = dado.recordes.dia;
+  const pessoaDoRecorde = dia && dado.sdrs.find((s) => s.id_user === dia.id_user);
+  const recordeDia: RecordeExibido | null =
+    dia && pessoaDoRecorde ? { nome: pessoaDoRecorde.nome, imagemUrl: pessoaDoRecorde.imagem_url, valor: dia.valor } : null;
 
   return (
     <>
@@ -108,12 +108,13 @@ export function Sdr() {
             meta: s.ranking_mes.meta,
           }))}
           janela={dado.janela_meta ?? dado.mes_ranking}
+          diasUteis={dado.dias_uteis}
           unidade={{ singular: "inscrição", plural: "inscrições" }}
           legendaHoje="Inscrições de hoje"
           badge={dado.inscritos_sed_mes !== null ? `${formatarNumero(dado.inscritos_sed_mes)} inscritos` : null}
           vazio="Nenhum SDR ativo."
           ote100={dado.ote_100}
-          recordes={{ dia: recordeDe(dado.recordes.dia), mes: recordeDe(dado.recordes.mes) }}
+          recordeDia={recordeDia}
         />
       </div>
     </>
