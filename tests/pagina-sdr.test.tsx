@@ -183,3 +183,12 @@ it("recorde do dia de id fora da lista não aparece", async () => {
   await screen.findByRole("list", { name: "Ranking SDR" });
   expect(document.querySelector("[data-recorde]")).toBeNull();
 });
+
+it("backend sem recordes e sem dias_uteis (deploy atrasado): mostra o ranking em vez de tela branca", async () => {
+  const { recordes: _r, dias_uteis: _d, ...antigo } = RESPOSTA;
+  vi.mocked(buscarPaginaSdr).mockResolvedValueOnce(antigo as RespostaPaginaSdr);
+  renderizar();
+  const ranking = await screen.findByRole("list", { name: "Ranking SDR" });
+  expect(within(ranking).getByText("Ana Lima")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("NaN");
+});

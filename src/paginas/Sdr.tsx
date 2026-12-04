@@ -87,7 +87,8 @@ export function Sdr() {
     );
   }
 
-  const dia = dado.recordes.dia;
+  // Backend sem recordes (deploy atrasado): sem recorde em vez de tela branca.
+  const dia = dado.recordes?.dia ?? null;
   const pessoaDoRecorde = dia && dado.sdrs.find((s) => s.id_user === dia.id_user);
   const recordeDia: RecordeExibido | null =
     dia && pessoaDoRecorde ? { nome: pessoaDoRecorde.nome, imagemUrl: pessoaDoRecorde.imagem_url, valor: dia.valor } : null;
@@ -108,7 +109,7 @@ export function Sdr() {
             meta: s.ranking_mes.meta,
           }))}
           janela={dado.janela_meta ?? dado.mes_ranking}
-          diasUteis={dado.dias_uteis}
+          diasUteis={dado.dias_uteis ?? { decorridos: 0, total: 0 }}
           unidade={{ singular: "inscrição", plural: "inscrições" }}
           legendaHoje="Inscrições de hoje"
           badge={dado.inscritos_sed_mes !== null ? `${formatarNumero(dado.inscritos_sed_mes)} inscritos` : null}

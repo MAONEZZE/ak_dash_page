@@ -306,3 +306,19 @@ it("follow-ups aparecem em card ligado à etapa Respondidos", async () => {
   expect(respondidos?.querySelector("[data-nota-lateral]")?.textContent).toContain("Follow-ups");
   expect(document.querySelector("[data-nota-rodape]")).toBeNull();
 });
+
+it("backend sem numeros_captados_total (deploy atrasado): soma os perfis em vez de NaN", async () => {
+  const { numeros_captados_total: _t, ...antigo } = RESPOSTA;
+  vi.mocked(buscarFunil).mockResolvedValueOnce(antigo as RespostaFunil);
+  render(
+    <MemoryRouter initialEntries={["/funil-instagram?granularidade=mes&periodo=2026-11"]}>
+      <AtualizacaoProvider>
+        <FunilInstagram />
+      </AtualizacaoProvider>
+    </MemoryRouter>,
+  );
+
+  await screen.findByRole("list", { name: "Funil Instagram" });
+  expect(screen.getByRole("meter", { name: "Números Captados" }).getAttribute("aria-valuenow")).toBe("10");
+  expect(document.body.textContent).not.toContain("NaN");
+});
