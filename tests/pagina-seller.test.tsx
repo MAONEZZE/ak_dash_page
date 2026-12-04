@@ -151,3 +151,12 @@ it("recorde do dia de id fora da lista não aparece", async () => {
   await screen.findByRole("list", { name: "Ranking Seller" });
   expect(document.querySelector("[data-recorde]")).toBeNull();
 });
+
+it("backend sem recordes e sem dias_uteis (deploy atrasado): mostra o ranking em vez de tela branca", async () => {
+  const { recordes: _r, dias_uteis: _d, ...antigo } = RESPOSTA;
+  vi.mocked(buscarPaginaSeller).mockResolvedValueOnce(antigo as RespostaPaginaSeller);
+  renderizar();
+  const ranking = await screen.findByRole("list", { name: "Ranking Seller" });
+  expect(ranking.textContent).toContain("Lucas");
+  expect(document.body.textContent).not.toContain("NaN");
+});

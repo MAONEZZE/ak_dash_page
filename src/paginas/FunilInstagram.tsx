@@ -123,7 +123,8 @@ function etapasInstagram(m: MetricasConta): EtapaFunil[] {
 function totais(dado: RespostaFunil, conta: string | null): MetricasConta {
   const soma = somarContas(dado.contas, conta);
   const todos = !dado.contas.some((c) => c.nome === conta);
-  return todos && dado.numeros_captados_total !== null ? { ...soma, numeros_captados: dado.numeros_captados_total } : soma;
+  // `!= null` também cobre o campo ausente (backend antigo), que viraria NaN.
+  return todos && dado.numeros_captados_total != null ?{ ...soma, numeros_captados: dado.numeros_captados_total } : soma;
 }
 
 function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }) {
