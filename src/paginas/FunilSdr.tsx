@@ -10,7 +10,7 @@ import { buscarFunilSdr } from "../lib/api";
 import { fotoConta } from "../lib/fotos-contas";
 import { useAtualizacao } from "../lib/atualizacao";
 import { razao, type ColunaFunil, type LinhaFunil } from "../lib/funil";
-import { formatarDataHoraEvento, formatarNumero } from "../lib/formato";
+import { formatarNumero } from "../lib/formato";
 import { useEventoSelecionado } from "../componentes/PillEvento";
 import { useFiltrosAtuais } from "../lib/periodo";
 import {
@@ -167,6 +167,7 @@ export function FunilSdr() {
   }
 
   const funil = dado.funis[origem];
+  const inscricoesTime = dado.metricas_time.find((m) => m.metrica === "inscricoes_realizadas");
   const cardsSdr = SDRS_COM_CARD.map((nome) => ({
     nome,
     sdr: dado.sdrs.find(
@@ -213,17 +214,10 @@ export function FunilSdr() {
           aoLado={
             <Velocimetro
               rotulo="Inscrições Realizadas"
-              // Fixo, fora do filtro de data: total do evento no SED (pendentes + aprovados + rejeitados) contra a capacidade.
-              valor={dado.evento?.inscritos ?? 0}
-              meta={dado.evento?.capacidade ?? null}
-              fonte={
-                dado.evento
-                  ? {
-                      titulo: dado.evento.titulo,
-                      data: formatarDataHoraEvento(dado.evento.data),
-                    }
-                  : { titulo: "Nenhum evento agendado" }
-              }
+              // Segue o filtro de data: inscrições de Juca + Jennifer no período contra a meta do time
+              // (mês = soma das diárias × DIAS_MES, calculada no backend).
+              valor={inscricoesTime?.realizado ?? 0}
+              meta={inscricoesTime?.meta_periodo ?? null}
             />
           }
         />
