@@ -80,42 +80,37 @@ it("com um evento escolhido no filtro, busca o funil de SDR com os números dele
   expect(buscarFunilSdr).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-11", evento: "e-antigo" });
 });
 
-it("velocímetro mostra os inscritos da próxima Confraria contra a capacidade, com título e data do evento", async () => {
+it("velocímetro mostra as inscrições realizadas do time no período contra a meta do card (diárias × DIAS_MES no mês)", async () => {
   renderizar();
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  // Fixo: todos os inscritos do evento (pendentes + aprovados + rejeitados), não só os do período.
-  expect(velocimetro.getAttribute("aria-valuenow")).toBe("42");
-  expect(velocimetro.getAttribute("aria-valuemax")).toBe("80");
-  expect(velocimetro.textContent).toContain("Confraria Akeel SP");
-  // 22:00 UTC = 19:00 em São Paulo.
-  expect(velocimetro.textContent).toContain("20/11 · 19:00");
+  // metricas_time.inscricoes_realizadas: realizado 19, meta 88 — não os inscritos (42) nem a capacidade (80) do evento.
+  expect(velocimetro.getAttribute("aria-valuenow")).toBe("19");
+  expect(velocimetro.getAttribute("aria-valuemax")).toBe("88");
 });
 
-it("velocímetro mostra o total de inscritos do evento no SED (pendentes + aprovados + rejeitados) contra a capacidade, fixo em qualquer filtro", async () => {
+it("velocímetro segue o filtro de data", async () => {
   vi.mocked(buscarFunilSdr).mockResolvedValueOnce({
     ...RESPOSTA,
     periodo: { granularidade: "dia", inicio: "2026-11-17", fim: "2026-11-17" },
-    evento: { ...RESPOSTA.evento!, inscritos_periodo: 2, meta_velocimetro: 4 },
+    metricas_time: RESPOSTA.metricas_time.map((m) =>
+      m.metrica === "inscricoes_realizadas" ? { ...m, realizado: 2, meta_periodo: 6 } : m,
+    ),
   });
   renderizar("/funil-sdr?granularidade=dia&periodo=2026-11-17");
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  expect(velocimetro.getAttribute("aria-valuenow")).toBe("42");
-  expect(velocimetro.getAttribute("aria-valuemax")).toBe("80");
+  expect(velocimetro.getAttribute("aria-valuenow")).toBe("2");
+  expect(velocimetro.getAttribute("aria-valuemax")).toBe("6");
 });
 
-it("evento sem capacidade: meta aberta", async () => {
-  vi.mocked(buscarFunilSdr).mockResolvedValueOnce({ ...RESPOSTA, evento: { ...RESPOSTA.evento!, capacidade: null } });
+it("sem meta de inscrições: meta aberta", async () => {
+  vi.mocked(buscarFunilSdr).mockResolvedValueOnce({
+    ...RESPOSTA,
+    metricas_time: RESPOSTA.metricas_time.map((m) =>
+      m.metrica === "inscricoes_realizadas" ? { ...m, meta_periodo: null } : m,
+    ),
+  });
   renderizar();
   const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  expect(velocimetro.textContent).toContain("Meta aberta");
-});
-
-it("sem Confraria agendada o velocímetro avisa e fica sem meta", async () => {
-  vi.mocked(buscarFunilSdr).mockResolvedValueOnce({ ...RESPOSTA, evento: null });
-  renderizar();
-  const velocimetro = await screen.findByRole("meter", { name: "Inscrições Realizadas" });
-  expect(velocimetro.getAttribute("aria-valuenow")).toBe("0");
-  expect(velocimetro.textContent).toContain("Nenhum evento agendado");
   expect(velocimetro.textContent).toContain("Meta aberta");
 });
 

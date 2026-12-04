@@ -398,7 +398,7 @@ export interface RespostaFunilSdr {
   periodo: Periodo;
   dias_uteis: DiasUteis;
   avisos: string[];
-  /** Inscrições realizadas, Indicações captadas e Reuniões agendadas (aba Dashboard SDR). Meta: dia = soma das diárias; semana/mês = metas editáveis da aba; ano/custom = diárias × dias úteis. Na página só Reuniões agendadas vira card. */
+  /** Inscrições realizadas, Indicações captadas e Reuniões agendadas (aba Dashboard SDR). Meta: dia = soma das diárias; semana = meta editável da aba; mês = editável, exceto Inscrições = soma das diárias × DIAS_MES; ano/custom = diárias × dias úteis. Inscrições realizadas alimenta o velocímetro grande da página. */
   metricas_time: MetricaTime[];
   /** Funil por origem (etiqueta do negócio no Pipedrive). Geral = soma simples das 3 origens. */
   funis: Record<OrigemFunilSdr, EtapasFunilSdr>;
