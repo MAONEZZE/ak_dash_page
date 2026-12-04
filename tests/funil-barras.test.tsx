@@ -312,3 +312,49 @@ it("rodape fica no canto inferior direito do card do funil; sem rodape, nada", (
   render(<FunilBarras titulo="Funil" etapas={etapas} conversaoTotal={null} />);
   expect(document.querySelector("[data-rodape-funil]")).toBeNull();
 });
+
+it("preencherAltura: número, rótulo e passagem das etapas não encolhem com o zoom do header (divididos por --zoom)", () => {
+  const etapas: EtapaFunil[] = [
+    { rotulo: "Inscritos", valor: 10, passagem: { taxa: 0.5, texto: "agendaram onboarding" } },
+    { rotulo: "Vendas", valor: 5 },
+  ];
+  render(<FunilBarras titulo="Funil" etapas={etapas} conversaoTotal={0.5} rotuloNoCanto preencherAltura />);
+  const rotulo = document.querySelector<HTMLElement>("[data-rotulo-etapa]") as HTMLElement;
+  const numero = within(document.querySelector("[data-segmento]") as HTMLElement).getByText("10");
+  const passagem = document.querySelector<HTMLElement>("[data-passagem]") as HTMLElement;
+  for (const el of [rotulo, numero, passagem]) {
+    expect([...el.classList].some((c) => c.startsWith("md:text-[calc(") && c.includes("/var(--zoom,1))"))).toBe(true);
+  }
+});
+
+it("sem preencherAltura, os textos das etapas não dependem do zoom", () => {
+  render(<FunilBarras titulo="Funil" etapas={[{ rotulo: "Abordagens", valor: 1 }]} conversaoTotal={null} rotuloNoCanto />);
+  expect(document.querySelector("[data-segmento]")?.innerHTML).not.toContain("--zoom");
+});
+
+it("preencherAltura: todo texto do card (título, conversão, etapas, nota lateral, maior perda e rodapé) é dividido pelo zoom do header", () => {
+  const etapas: EtapaFunil[] = [
+    { rotulo: "Inscritos", valor: 10, passagem: { taxa: 0.2, texto: "agendaram onboarding" } },
+    { rotulo: "Onboarding", valor: 2, passagem: { taxa: 0.5, texto: "compraram" } },
+    { rotulo: "Vendas", valor: 1 },
+  ];
+  render(
+    <FunilBarras
+      titulo="Funil do Evento"
+      etapas={etapas}
+      conversaoTotal={0.1}
+      rotuloNoCanto
+      preencherAltura
+      lateral={{ rotulo: "Almoços pagos", texto: "Almoços: 3", aoLadoDe: 1, formato: "card", manterCentro: true }}
+      rodape="Inscritos: 13"
+    />,
+  );
+  const card = document.querySelector("[data-funil-card]") as HTMLElement;
+  const comTamanho = [...card.querySelectorAll<HTMLElement>("*")].filter((el) =>
+    [...el.classList].some((c) => /^text-\[(\d|clamp)/.test(c)),
+  );
+  expect(comTamanho.length).toBeGreaterThanOrEqual(10);
+  for (const el of comTamanho) {
+    expect([...el.classList].some((c) => c.startsWith("md:text-[calc(") && c.endsWith("/var(--zoom,1))]"))).toBe(true);
+  }
+});

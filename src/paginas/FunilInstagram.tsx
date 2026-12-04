@@ -119,12 +119,9 @@ function etapasInstagram(m: MetricasConta): EtapaFunil[] {
   ];
 }
 
-/** Soma dos perfis, sem o que não tem perfil (ex.: etiqueta ia_insta); com todos os perfis, os números captados são o total da API (ranking de seller) quando ele vem. */
+/** Soma dos perfis mais o que não tem perfil (ex.: etiqueta ia_insta). O TOTAL bate com a soma das linhas da tabela. */
 function totais(dado: RespostaFunil, conta: string | null): MetricasConta {
-  const soma = somarContas(dado.contas, conta);
-  const todos = !dado.contas.some((c) => c.nome === conta);
-  // `!= null` também cobre o campo ausente (backend antigo), que viraria NaN.
-  return todos && dado.numeros_captados_total != null ?{ ...soma, numeros_captados: dado.numeros_captados_total } : soma;
+  return somarContas(dado.contas, conta, dado.sem_conta);
 }
 
 function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }) {
