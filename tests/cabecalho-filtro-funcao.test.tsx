@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // O filtro de função (Todos/Sellers/SDRs/Closers) mora no header, logo à direita
 // do filtro de data — e só nas páginas que filtram por função (Time).
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -133,12 +133,22 @@ describe("filtro de função no header", () => {
     for (const botao of botoesDepois) expect(botao.disabled).toBe(false);
   });
 
-  it.each(["/sdr", "/seller"])("%s: filtro de período e seletor de mês ficam habilitados", async (rota) => {
+  it.each(["/sdr", "/seller"])("%s: travada no mês — só o seletor de mês fica habilitado", async (rota) => {
     await montar(`${rota}?granularidade=mes`);
     const botoesPeriodo = within(screen.getByRole("group", { name: "Período" })).getAllByRole("button") as HTMLButtonElement[];
 
-    for (const botao of botoesPeriodo) expect(botao.disabled).toBe(false);
+    expect(botoesPeriodo.length).toBeGreaterThan(0);
+    for (const botao of botoesPeriodo) expect(botao.disabled).toBe(true);
     expect(screen.getByRole("group", { name: "Mês" }).getAttribute("aria-disabled")).not.toBe("true");
+  });
+
+  it.each(["/sdr", "/seller"])("%s: chegando com outro filtro (dia, semana, ano ou customizado) vai para Mês", async (rota) => {
+    for (const filtro of ["granularidade=dia", "granularidade=semana", "granularidade=ano", "granularidade=custom&periodo=2026-10-01..2026-10-15"]) {
+      cleanup();
+      await montar(`${rota}?${filtro}`);
+      await waitFor(() => expect(screen.getByTestId("busca-atual").textContent).toContain("granularidade=mes"));
+      expect(screen.getByRole("group", { name: "Mês" }).getAttribute("aria-disabled")).not.toBe("true");
+    }
   });
 
   it("abas das páginas ficam na barra lateral e os filtros continuam na navbar", async () => {

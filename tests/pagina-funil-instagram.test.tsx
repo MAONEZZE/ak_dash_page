@@ -38,6 +38,8 @@ const RESPOSTA: RespostaFunil = {
     },
     { id_conta: "3", nome: "Jacob", metricas: { ...ZERO }, serie: [] },
   ],
+  sem_conta: { ...ZERO },
+  numeros_captados_total: null,
   meta_numeros_captados: 40,
 };
 
@@ -107,6 +109,45 @@ it("mostra o funil e os cards somando todos os perfis", async () => {
   expect(rotulos).not.toContain("Taxa de resposta");
 
   expect(screen.queryByText(/Consolidado de/)).toBeNull();
+});
+
+it("TOTAL, funil e velocímetro são a soma dos perfis, não o total do ranking de seller da API", async () => {
+  vi.mocked(buscarFunil).mockResolvedValueOnce({ ...RESPOSTA, numeros_captados_total: 12 });
+  render(
+    <MemoryRouter initialEntries={["/funil-instagram?granularidade=mes&periodo=2026-11"]}>
+      <AtualizacaoProvider>
+        <FunilInstagram />
+      </AtualizacaoProvider>
+    </MemoryRouter>,
+  );
+
+  const lista = await screen.findByRole("list", { name: "Funil Instagram" });
+  // Mary 6 + akeel 4 + Jacob 0 = 10 (o 12 da API é ignorado)
+  expect(screen.getByRole("meter", { name: "Números Captados" }).getAttribute("aria-valuenow")).toBe("10");
+  const etapas = within(lista).getAllByRole("listitem");
+  expect(etapas[2].textContent).toContain("10");
+  const total = screen.getAllByRole("row").find((r) => r.textContent?.startsWith("TOTAL"));
+  expect(total?.textContent).toContain("10");
+  expect(total?.textContent).not.toContain("12");
+});
+
+it("soma o que não tem perfil (ex.: etiqueta ia_insta) no funil, no velocímetro e no TOTAL", async () => {
+  vi.mocked(buscarFunil).mockResolvedValueOnce({ ...RESPOSTA, sem_conta: { ...ZERO, abordagens: 50, numeros_captados: 3 } });
+  render(
+    <MemoryRouter initialEntries={["/funil-instagram?granularidade=mes&periodo=2026-11"]}>
+      <AtualizacaoProvider>
+        <FunilInstagram />
+      </AtualizacaoProvider>
+    </MemoryRouter>,
+  );
+
+  const lista = await screen.findByRole("list", { name: "Funil Instagram" });
+  expect(screen.getByRole("meter", { name: "Números Captados" }).getAttribute("aria-valuenow")).toBe("13");
+  const etapas = within(lista).getAllByRole("listitem");
+  expect(etapas[0].textContent).toContain("250");
+  expect(etapas[2].textContent).toContain("13");
+  const total = screen.getAllByRole("row").find((r) => r.textContent?.startsWith("TOTAL"));
+  expect(total?.textContent).toContain("250");
 });
 
 it("escolher um perfil filtra funil e cards", async () => {
@@ -264,4 +305,20 @@ it("follow-ups aparecem em card ligado à etapa Respondidos", async () => {
     .find((etapa) => etapa.textContent?.includes("Respondidos"));
   expect(respondidos?.querySelector("[data-nota-lateral]")?.textContent).toContain("Follow-ups");
   expect(document.querySelector("[data-nota-rodape]")).toBeNull();
+});
+
+it("backend sem numeros_captados_total (deploy atrasado): soma os perfis em vez de NaN", async () => {
+  const { numeros_captados_total: _t, ...antigo } = RESPOSTA;
+  vi.mocked(buscarFunil).mockResolvedValueOnce(antigo as RespostaFunil);
+  render(
+    <MemoryRouter initialEntries={["/funil-instagram?granularidade=mes&periodo=2026-11"]}>
+      <AtualizacaoProvider>
+        <FunilInstagram />
+      </AtualizacaoProvider>
+    </MemoryRouter>,
+  );
+
+  await screen.findByRole("list", { name: "Funil Instagram" });
+  expect(screen.getByRole("meter", { name: "Números Captados" }).getAttribute("aria-valuenow")).toBe("10");
+  expect(document.body.textContent).not.toContain("NaN");
 });

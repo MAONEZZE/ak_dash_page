@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 //
 // Card de ranking contra a meta: valor acumulado do mês (Pipedrive) contra a meta do mês, com o dia
-// em verde claro e o acumulado em verde escuro, marcadores 70/100/120%, tick de ritmo, run rate
+// em verde claro e o acumulado em verde escuro, marcadores 70/80/90/100/120%, tick de ritmo, run rate
 // e o badge opcional.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { diasUteisDecorridos, type ItemRanking, RankingMeta } from "../src/componentes/RankingMeta";
+import { faixaOte, type ItemRanking, RankingMeta } from "../src/componentes/RankingMeta";
 
 afterEach(() => cleanup());
 
@@ -14,10 +14,10 @@ function item(nome: string, valor: number, valorHoje = 0, meta: number | null = 
 }
 
 const NOVEMBRO = { inicio: "2026-11-01", fim: "2026-11-30" };
-// Quarta, 25/11, meio-dia: 17 dias úteis antes + meio dia de 21.
-const AGORA = new Date(2026, 10, 25, 12, 0);
+// Quarta, 25/11: 17 dias úteis antes + hoje inteiro = 18 de 21.
+const DIAS_UTEIS = { decorridos: 18, total: 21 };
 
-function renderizar(itens: ItemRanking[], badge: string | null = "57 inscritos") {
+function renderizar(itens: ItemRanking[], badge: string | null = "57 inscritos", ote100: number | null = null) {
   render(
     <RankingMeta
       titulo="Ranking SDR — Inscritos gerados"
@@ -28,7 +28,8 @@ function renderizar(itens: ItemRanking[], badge: string | null = "57 inscritos")
       legendaHoje="Inscrições de hoje"
       badge={badge}
       vazio="Nenhum SDR ativo."
-      agora={AGORA}
+      diasUteis={DIAS_UTEIS}
+      ote100={ote100}
     />,
   );
 }
@@ -76,12 +77,29 @@ describe("RankingMeta", () => {
     expect(segmento("acumulado").compareDocumentPosition(segmento("hoje")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-label")).toBe("Inscrições de Ana");
 
-    // 30 de 40: passou 70% (28), não passou 100% nem 120%
+    // 30 de 40 (75%): passou 70%, não passou 80%, 90%, 100% nem 120%
     const atingidos = Array.from(linha.querySelectorAll("[data-marcador]")).map((m) => m.getAttribute("data-atingido"));
-    expect(atingidos).toEqual(["true", "false", "false"]);
+    expect(atingidos).toEqual(["true", "false", "false", "false", "false"]);
 
     const tick = parseFloat((linha.querySelector("[data-ritmo]") as HTMLElement).style.left);
-    expect(tick).toBeCloseTo((17.5 / 21) * (100 / 1.2), 1); // 69,44
+    expect(tick).toBeCloseTo((18 / 21) * (100 / 1.2), 1); // 71,43 (hoje conta inteiro)
+  });
+
+  it("barra tem 5 marcadores: papelão 70%, bronze 80%, prata 90%, ouro 100% e troféu de diamante 120%", () => {
+    renderizar([item("Ana", 37)]); // meta 40, ou seja 92,5%
+
+    const marcadores = Array.from(screen.getByRole("listitem").querySelectorAll("[data-marcador]"));
+    expect(marcadores.map((m) => m.getAttribute("data-marcador"))).toEqual(["0.7", "0.8", "0.9", "1", "1.2"]);
+    expect(marcadores.map((m) => m.getAttribute("data-medalha"))).toEqual(["papelao", "bronze", "prata", "ouro", "diamante"]);
+    expect(marcadores.map((m) => m.getAttribute("data-atingido"))).toEqual(["true", "true", "true", "false", "false"]);
+    expect(marcadores.map((m) => m.getAttribute("title"))).toEqual([
+      "70% da meta",
+      "80% da meta",
+      "90% da meta",
+      "100% da meta",
+      "120% da meta",
+    ]);
+    expect(marcadores.map((m) => m.querySelector('path[d^="M8 21h8"]') !== null)).toEqual([false, false, false, false, true]);
   });
 
   it("linha vertical corta a barra no valor da meta diária (meta ÷ dias úteis da janela)", () => {
@@ -106,9 +124,27 @@ describe("RankingMeta", () => {
 
     const [ana, bia] = screen.getAllByRole("listitem");
     const valorAna = ana.querySelector("[data-run-rate] span") as HTMLElement;
-    expect(valorAna.textContent).toBe("48 inscrições (120% da meta)"); // 40 / 17,5 × 21
+    expect(valorAna.textContent).toBe("47 inscrições (118% da meta)"); // 40 / 18 × 21 (hoje conta inteiro)
     expect(valorAna.classList.contains("text-ok")).toBe(true);
     expect((bia.querySelector("[data-run-rate] span") as HTMLElement).classList.contains("text-fogo")).toBe(true);
+  });
+
+  it("run rate traz previsão de bonificação, comissão atual em % e OTE 100%; sem meta mostra —; sem OTE não mostra", () => {
+    const textoRunRate = () => (document.querySelector("[data-run-rate]") as HTMLElement).textContent!.replace(/ /g, " ");
+
+    renderizar([item("Ana", 30)], null, 2000); // meta 40, 18 de 21 dias: projeção 35 (30 / 18 × 21) = 88%; atual 75%
+    expect(textoRunRate()).toBe(
+      "previsão de fechamento: 35 inscrições (88% da meta) | previsão bonificação: R$ 1.600,00 | comissão atual: 70% | OTE 100%: R$ 2.000,00",
+    );
+    cleanup();
+
+    renderizar([item("Ana", 30, 0, null)], null, 2000);
+    expect(textoRunRate()).toBe("previsão de fechamento: 35 inscrições | previsão bonificação: — | comissão atual: — | OTE 100%: R$ 2.000,00");
+    cleanup();
+
+    renderizar([item("Ana", 30)], null, null);
+    expect(textoRunRate()).toBe("previsão de fechamento: 35 inscrições (88% da meta)");
+    expect(document.querySelector("[data-ote]")).toBeNull();
   });
 
   it("sem meta: sem marcadores, sem % e barra vazia", () => {
@@ -117,15 +153,14 @@ describe("RankingMeta", () => {
     const linha = screen.getByRole("listitem");
     expect(linha.querySelectorAll("[data-marcador]")).toHaveLength(0);
     expect(linha.querySelector("[data-pct]")).toBeNull();
-    expect(linha.querySelector("[data-run-rate] span")?.textContent).toBe("36 inscrições");
+    expect(linha.querySelector("[data-run-rate] span")?.textContent).toBe("35 inscrições");
   });
 
-  it("dias úteis decorridos contam só seg–sex, fracionam o dia de hoje pela hora e param no fim da janela", () => {
-    expect(diasUteisDecorridos("2026-11-01", "2026-11-30", AGORA)).toEqual({ decorridos: 17.5, total: 21 });
-    expect(diasUteisDecorridos("2026-11-01", "2026-11-30", new Date(2026, 10, 28, 10, 0))).toEqual({ decorridos: 20, total: 21 });
-    expect(diasUteisDecorridos("2026-11-01", "2026-11-25", AGORA)).toEqual({ decorridos: 17.5, total: 18 });
-    expect(diasUteisDecorridos("2026-10-01", "2026-10-31", AGORA)).toEqual({ decorridos: 22, total: 22 });
-    expect(diasUteisDecorridos("2026-12-01", "2026-12-31", AGORA)).toEqual({ decorridos: 0, total: 23 });
+  it("faixaOte: abaixo de 70% é 0; depois 70, 80, 90, 100 e 120 por faixa de medalha", () => {
+    const pares: [number, number][] = [[0, 0], [0.69, 0], [0.7, 70], [0.79, 70], [0.8, 80], [0.9, 90], [0.99, 90], [1, 100], [1.19, 100], [1.2, 120], [3, 120]];
+    for (const [fracao, esperado] of pares) {
+      expect(faixaOte(fracao)).toBe(esperado);
+    }
   });
 
   it("cabeçalho mostra o início e o fim da janela e a meta sem data", () => {
@@ -138,7 +173,7 @@ describe("RankingMeta", () => {
         unidade={{ singular: "venda", plural: "vendas" }}
         legendaHoje="Vendas de hoje"
         vazio="Nenhum seller ativo."
-        agora={AGORA}
+        diasUteis={DIAS_UTEIS}
       />,
     );
 
@@ -156,7 +191,7 @@ describe("RankingMeta", () => {
         unidade={{ singular: "venda", plural: "vendas" }}
         legendaHoje="Vendas de hoje"
         vazio="Nenhum seller ativo."
-        agora={AGORA}
+        diasUteis={DIAS_UTEIS}
       />,
     );
 
@@ -244,5 +279,45 @@ describe("RankingMeta", () => {
     const bia = document.querySelector('[data-item="bia"]') as HTMLElement;
     expect(bia.querySelector("img")).toBeNull();
     expect(within(bia).getByText("B")).toBeTruthy();
+  });
+
+  it("recorde do dia no cabeçalho com foto, nome: valor, na cor do dia; sem recorde, nada", () => {
+    const { container } = render(
+      <RankingMeta
+        titulo="Ranking SDR — Inscritos gerados"
+        rotuloLista="Ranking SDR"
+        itens={[item("Ana", 30)]}
+        janela={NOVEMBRO}
+        unidade={{ singular: "inscrição", plural: "inscrições" }}
+        legendaHoje="Inscrições de hoje"
+        vazio="Nenhum SDR ativo."
+        diasUteis={DIAS_UTEIS}
+        recordeDia={{ nome: "Ana", imagemUrl: "ana.png", valor: 12 }}
+      />,
+    );
+    const header = container.querySelector("header") as HTMLElement;
+
+    const dia = header.querySelector('[data-recorde="dia"]') as HTMLElement;
+    expect(dia.textContent).toContain("Ana: 12");
+    expect(dia.getAttribute("title")).toBe("Recorde no dia");
+    expect(dia.querySelector("img")?.getAttribute("src")).toBe("ana.png");
+    expect(dia.querySelector("[data-recorde-valor]")?.getAttribute("style")).toContain("var(--color-accent)");
+    expect(header.textContent).not.toContain("|");
+    cleanup();
+
+    render(
+      <RankingMeta
+        titulo="Ranking SDR — Inscritos gerados"
+        rotuloLista="Ranking SDR"
+        itens={[item("Ana", 30)]}
+        janela={NOVEMBRO}
+        unidade={{ singular: "inscrição", plural: "inscrições" }}
+        legendaHoje="Inscrições de hoje"
+        vazio="Nenhum SDR ativo."
+        diasUteis={DIAS_UTEIS}
+        recordeDia={null}
+      />,
+    );
+    expect(document.querySelector("[data-recorde]")).toBeNull();
   });
 });

@@ -207,6 +207,20 @@ it("Oportunidades mostra a composição: números captados + indicações", asyn
   expect(document.querySelector("[data-nota-rodape]")?.textContent).toBe("* Oportunidades: 189 números + 11 indicações");
 });
 
+it("a nota de composição das Oportunidades aparece em todas as abas, com os números da aba", async () => {
+  renderizar();
+  await screen.findByRole("tablist", { name: "Origem do funil" });
+  const nota = () => document.querySelector("[data-nota-rodape]")?.textContent;
+
+  expect(nota()).toBe("* Oportunidades: 189 números + 11 indicações");
+  fireEvent.click(screen.getByRole("tab", { name: "LinkedIn" }));
+  expect(nota()).toBe("* Oportunidades: 120 números + 0 indicações");
+  fireEvent.click(screen.getByRole("tab", { name: "Instagram" }));
+  expect(nota()).toBe("* Oportunidades: 69 números + 0 indicações");
+  fireEvent.click(screen.getByRole("tab", { name: "Indicação" }));
+  expect(nota()).toBe("* Oportunidades: 0 números + 11 indicações");
+});
+
 it("abas de origem trocam o funil: Geral por padrão, LinkedIn, Instagram e Indicação", async () => {
   renderizar();
   const abas = await screen.findByRole("tablist", { name: "Origem do funil" });
@@ -226,8 +240,6 @@ it("abas de origem trocam o funil: Geral por padrão, LinkedIn, Instagram e Indi
 
   fireEvent.click(screen.getByRole("tab", { name: "Indicação" }));
   expect(valoresFunil()).toEqual([11, 10, 5, 2]);
-  // A nota de composição só aparece no Geral.
-  expect(document.body.textContent).not.toContain("números + ");
   // A troca de aba não refaz a busca.
   expect(buscarFunilSdr).toHaveBeenCalledTimes(1);
 });

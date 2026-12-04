@@ -48,6 +48,24 @@ function TrapezioArredondado({ topo, base }: { topo: number; base: number }) {
 const MARCA_NOTA = "*";
 
 /**
+ * Todos os textos do card com `preencherAltura` (a partir de md): divididos pelo zoom do header (`--zoom`, CSS zoom no
+ * <html>, ver lib/zoom). As etapas esticam até a altura da tela em qualquer zoom; sem a divisão, ao reduzir o zoom
+ * o número, o rótulo e a passagem encolhiam e ficavam minúsculos dentro das etapas.
+ */
+const TEXTO_VALOR_SEM_ZOOM = "md:text-[calc(clamp(24px,3.7vh,40px)/var(--zoom,1))]";
+const TEXTO_ROTULO_SEM_ZOOM = "md:text-[calc(11px/var(--zoom,1))]";
+const TEXTO_PASSAGEM_SEM_ZOOM = "md:text-[calc(clamp(12px,1.7vh,14px)/var(--zoom,1))] md:leading-tight";
+const TEXTO_TITULO_SEM_ZOOM = "md:text-[calc(22px/var(--zoom,1))]";
+const TEXTO_CONVERSAO_ROTULO_SEM_ZOOM = "md:text-[calc(12px/var(--zoom,1))]";
+const TEXTO_CONVERSAO_VALOR_SEM_ZOOM = "md:text-[calc(32px/var(--zoom,1))]";
+const TEXTO_NOTA_CANTO_SEM_ZOOM = "md:text-[calc(15.4px/var(--zoom,1))]";
+const TEXTO_LATERAL_ROTULO_SEM_ZOOM = "md:text-[calc(9.2px/var(--zoom,1))]";
+const TEXTO_LATERAL_VALOR_SEM_ZOOM = "md:text-[calc(13.3px/var(--zoom,1))]";
+const TEXTO_GARGALO_SEM_ZOOM = "md:text-[calc(11px/var(--zoom,1))]";
+const TEXTO_NOTA_RODAPE_SEM_ZOOM = "md:text-[calc(13px/var(--zoom,1))]";
+const TEXTO_RODAPE_SEM_ZOOM = "md:text-[calc(18px/var(--zoom,1))]";
+
+/**
  * Rótulo no canto: a caixa vai de uma borda inclinada à outra na altura da
  * base do trapézio (largura visível = base% do SVG + o contorno, menos RAIO
  * de folga de cada lado). `left/right` em % mede a caixa de padding do
@@ -109,7 +127,7 @@ export function FunilBarras({
   const cardFunil = (
     <div data-funil-card className={`glass-panel flex flex-col gap-4 rounded-[24px] p-5${preencher("md:h-full md:min-h-0 md:gap-1.5")}`}>
       <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <h2 className="font-display text-[22px] font-bold tracking-tight">
+        <h2 className={`font-display text-[22px] font-bold tracking-tight${preencher(TEXTO_TITULO_SEM_ZOOM)}`}>
           {titulo}
         </h2>
         {extraCabecalho}
@@ -118,10 +136,10 @@ export function FunilBarras({
           aria-label="Conversão total do funil"
           className="flex flex-col items-start sm:items-end"
         >
-          <span className="text-[12px] font-semibold uppercase tracking-[0.13em] text-muted">
+          <span className={`text-[12px] font-semibold uppercase tracking-[0.13em] text-muted${preencher(TEXTO_CONVERSAO_ROTULO_SEM_ZOOM)}`}>
             Conversão total do funil
           </span>
-          <span className="font-display text-[32px] font-extrabold leading-none">
+          <span className={`font-display text-[32px] font-extrabold leading-none${preencher(TEXTO_CONVERSAO_VALOR_SEM_ZOOM)}`}>
             {formatarTaxa(conversaoTotal)}
           </span>
         </div>
@@ -153,7 +171,7 @@ export function FunilBarras({
                   <TrapezioArredondado topo={topo} base={base} />
                   <span
                     data-rotulo-etapa
-                    className={`text-[11px] font-semibold uppercase tracking-[0.06em] opacity-85 sm:tracking-[0.13em] ${rotuloNoCanto ? "absolute bottom-2 order-2 text-right leading-tight" : "relative"}`}
+                    className={`text-[11px] font-semibold uppercase tracking-[0.06em] opacity-85 sm:tracking-[0.13em] ${rotuloNoCanto ? "absolute bottom-2 order-2 text-right leading-tight" : "relative"}${preencher(TEXTO_ROTULO_SEM_ZOOM)}`}
                     style={
                       rotuloNoCanto
                         ? { ...estiloRotuloNoCanto(base), ...(etapa.notaCanto && { left: "50%" }) }
@@ -166,14 +184,14 @@ export function FunilBarras({
                   {etapa.notaCanto && (
                     <span
                       data-nota-canto
-                      className="absolute bottom-2 text-left text-[15.4px] font-semibold leading-tight opacity-85"
+                      className={`absolute bottom-2 text-left text-[15.4px] font-semibold leading-tight opacity-85${preencher(TEXTO_NOTA_CANTO_SEM_ZOOM)}`}
                       style={{ left: estiloRotuloNoCanto(base).left, right: "50%" }}
                     >
                       {etapa.notaCanto}
                     </span>
                   )}
                   <span
-                    className={`relative font-display font-extrabold leading-none ${rotuloNoCanto ? "text-[40px]" : "text-[24px]"}${preencher(rotuloNoCanto ? "md:text-[clamp(24px,3.7vh,40px)]" : "")}`}
+                    className={`relative font-display font-extrabold leading-none ${rotuloNoCanto ? "text-[40px]" : "text-[24px]"}${preencher(rotuloNoCanto ? TEXTO_VALOR_SEM_ZOOM : "")}`}
                   >
                     {formatarNumero(etapa.valor)}
                   </span>
@@ -187,8 +205,8 @@ export function FunilBarras({
                       style={{ left: -12, right: `${100 - bordaEsquerda}%` }}
                     />
                     <div data-nota-lateral className="mt-2 flex flex-col items-center rounded-[12px] bg-surface-2 px-3 py-1.5 text-center sm:absolute sm:right-[calc(100%+12px)] sm:top-1/2 sm:mt-0 sm:w-max sm:max-w-[calc(50%-12px)] sm:-translate-y-1/2 sm:items-end sm:text-right">
-                      <span className="text-[9.2px] font-semibold uppercase tracking-[0.13em] text-muted">{lateral.rotulo}</span>
-                      <span className="font-display text-[13.3px] font-extrabold">{lateral.texto}</span>
+                      <span className={`text-[9.2px] font-semibold uppercase tracking-[0.13em] text-muted${preencher(TEXTO_LATERAL_ROTULO_SEM_ZOOM)}`}>{lateral.rotulo}</span>
+                      <span className={`font-display text-[13.3px] font-extrabold${preencher(TEXTO_LATERAL_VALOR_SEM_ZOOM)}`}>{lateral.texto}</span>
                     </div>
                   </>
                 )}
@@ -199,13 +217,13 @@ export function FunilBarras({
                   <div
                     data-passagem
                     data-gargalo={ehGargalo ? "true" : undefined}
-                    className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] font-semibold${preencher("md:text-[clamp(12px,1.7vh,14px)] md:leading-tight")} ${
+                    className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] font-semibold${preencher(TEXTO_PASSAGEM_SEM_ZOOM)} ${
                       ehGargalo ? "text-bad" : "text-muted"
                     }`}
                   >
                     <span>{`↓ ${formatarTaxa(etapa.passagem.taxa)} ${etapa.passagem.texto}`}</span>
                     {ehGargalo && (
-                      <span className="rounded-full bg-bad-bg px-2 py-0.5 text-[11px] uppercase tracking-[0.08em]">
+                      <span className={`rounded-full bg-bad-bg px-2 py-0.5 text-[11px] uppercase tracking-[0.08em]${preencher(TEXTO_GARGALO_SEM_ZOOM)}`}>
                         maior perda
                       </span>
                     )}
@@ -219,14 +237,14 @@ export function FunilBarras({
       {lateral && !comoCard && (
         <footer
           data-nota-rodape
-          className="border-t border-line pt-3 text-[13px] font-semibold text-muted"
+          className={`border-t border-line pt-3 text-[13px] font-semibold text-muted${preencher(TEXTO_NOTA_RODAPE_SEM_ZOOM)}`}
         >
           {MARCA_NOTA} {lateral.rotulo}:{" "}
           <span className="text-fg">{lateral.texto}</span>
         </footer>
       )}
       {rodape && (
-        <p data-rodape-funil className="mt-auto self-end text-right font-display text-[18px] font-bold">
+        <p data-rodape-funil className={`mt-auto self-end text-right font-display text-[18px] font-bold${preencher(TEXTO_RODAPE_SEM_ZOOM)}`}>
           {rodape}
         </p>
       )}

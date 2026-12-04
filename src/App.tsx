@@ -79,6 +79,9 @@ const PAGINAS_COM_EVENTO = ["/funil-sdr", "/sdr", "/funil-evento"];
 /** Páginas que não usam o filtro de período (o filtro de data fica desabilitado nelas). */
 const PAGINAS_SEM_PERIODO = ["/funil-evento"];
 
+/** Páginas travadas na granularidade Mês: só o seletor de mês fica habilitado; outro filtro na URL vira o mês corrente. */
+const PAGINAS_SO_MES = ["/sdr", "/seller"];
+
 const GRANULARIDADES:{ id: Granularidade; label: string }[] = [
   { id: "dia", label: "Dia" },
   { id: "semana", label: "Semana" },
@@ -392,6 +395,12 @@ export default function App() {
   const { granularidade, periodo } = useFiltrosAtuais();
   const evento = useEventoSelecionado();
   const semPeriodo = PAGINAS_SEM_PERIODO.includes(location.pathname);
+  const soMes = PAGINAS_SO_MES.includes(location.pathname);
+  const definirGranularidade = useDefinirGranularidade();
+
+  useEffect(() => {
+    if (soMes && granularidade !== "mes") definirGranularidade("mes");
+  }, [soMes, granularidade, definirGranularidade]);
 
   if (carregando) {
     return (
@@ -432,7 +441,7 @@ export default function App() {
                 <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2.5">
                   <div className="filtros-header order-last col-span-2 flex min-w-0 items-center gap-1.5 sm:flex-wrap sm:justify-center sm:gap-2.5 lg:order-none lg:col-span-1 lg:col-start-1">
                     <PillPeriodoNavegavel habilitado={granularidade === "mes" && !semPeriodo} />
-                    <PillPeriodo desabilitado={semPeriodo} />
+                    <PillPeriodo desabilitado={semPeriodo || soMes} />
                     {/* No celular o filtro de função só aparece onde ele vale. */}
                     <div className={PAGINAS_COM_SQUAD.includes(location.pathname) ? "shrink-0" : "hidden sm:block"}>
                       <PillSquad disabled={!PAGINAS_COM_SQUAD.includes(location.pathname)} />

@@ -119,8 +119,13 @@ function etapasInstagram(m: MetricasConta): EtapaFunil[] {
   ];
 }
 
+/** Soma dos perfis mais o que não tem perfil (ex.: etiqueta ia_insta). O TOTAL bate com a soma das linhas da tabela. */
+function totais(dado: RespostaFunil, conta: string | null): MetricasConta {
+  return somarContas(dado.contas, conta, dado.sem_conta);
+}
+
 function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }) {
-  const m = somarContas(dado.contas, conta, dado.sem_conta);
+  const m = totais(dado, conta);
   const t = taxasInstagram(m);
 
   return (
@@ -133,7 +138,7 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
         aoLado={
           <Velocimetro
             rotulo="Números Captados"
-            valor={somarContas(dado.contas, null, dado.sem_conta).numeros_captados}
+            valor={totais(dado, null).numeros_captados}
             meta={dado.meta_numeros_captados}
           />
         }
@@ -165,7 +170,7 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
         rotuloConta="Perfil"
         colunas={COLUNAS_INSTAGRAM}
         linhas={dado.contas.map((c) => linhaInstagram(c.nome, c.metricas))}
-        total={linhaInstagram("TOTAL", somarContas(dado.contas, null, dado.sem_conta))}
+        total={linhaInstagram("TOTAL", totais(dado, null))}
         destacada={conta}
       />
       <GraficoContasFunil contas={dado.contas} periodo={dado.periodo} metricas={METRICAS_GRAFICO_INSTAGRAM} />
