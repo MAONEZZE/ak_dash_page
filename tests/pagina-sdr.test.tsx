@@ -26,6 +26,9 @@ function sdr(parcial: Pick<SdrPaginaSdr, "id_user" | "nome" | "posicao" | "inscr
 const RESPOSTA: RespostaPaginaSdr = {
   periodo: { granularidade: "mes", inicio: "2026-11-01", fim: "2026-11-30" },
   avisos: [],
+  ote_100: null,
+  dias_uteis: { decorridos: 16, total: 22 },
+  recordes: { dia: null, mes: null },
   evento: { id: "e1", titulo: "Imersão Alta Cadência", data: "2026-12-02T16:00:00+00:00", capacidade: 80 },
   janela: { inicio: "2026-11-01", fim: "2026-12-01" },
   mes_ranking: { inicio: "2026-11-01", fim: "2026-11-30" },
@@ -138,4 +141,45 @@ it("inscrição de um SDR sobe no refresh → toca o som de inscrito", async () 
 
   expect(tocarArquivo).toHaveBeenCalledTimes(1);
   expect(tocarArquivo).toHaveBeenCalledWith("inscrito");
+});
+
+it("previsão de fechamento usa os dias úteis da API (30 em 16 de 22 dias → 41)", async () => {
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking SDR" });
+  expect(document.querySelector("[data-run-rate] span")?.textContent).toBe("41 inscrições (102% da meta)");
+});
+
+it("o run rate do ranking mostra a OTE 100% vinda da API", async () => {
+  vi.mocked(buscarPaginaSdr).mockResolvedValueOnce({ ...RESPOSTA, ote_100: 2000 });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking SDR" });
+  const otes = document.querySelectorAll("[data-ote]");
+  expect(otes.length).toBeGreaterThan(0);
+  expect(otes).toHaveLength(RESPOSTA.sdrs.length);
+  otes.forEach((ote) => expect(ote.textContent?.replace(/ /g, " ")).toBe("R$ 2.000,00"));
+});
+
+it("mostra só o recorde do dia, com o nome do SDR da lista; o do mês não aparece", async () => {
+  vi.mocked(buscarPaginaSdr).mockResolvedValueOnce({
+    ...RESPOSTA,
+    recordes: {
+      dia: { id_user: "11", valor: 5, data: "2026-11-03" },
+      mes: { id_user: "7", valor: 80, mes: "2026-10" },
+    },
+  });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking SDR" });
+  const recordes = document.querySelectorAll("[data-recorde]");
+  expect(recordes).toHaveLength(1);
+  expect(recordes[0].textContent).toContain("Juca Silva: 5");
+});
+
+it("recorde do dia de id fora da lista não aparece", async () => {
+  vi.mocked(buscarPaginaSdr).mockResolvedValueOnce({
+    ...RESPOSTA,
+    recordes: { dia: { id_user: "999", valor: 5, data: "2026-11-03" }, mes: null },
+  });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking SDR" });
+  expect(document.querySelector("[data-recorde]")).toBeNull();
 });

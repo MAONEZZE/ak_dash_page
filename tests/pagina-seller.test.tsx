@@ -12,6 +12,9 @@ import { Seller } from "../src/paginas/Seller";
 const RESPOSTA: RespostaPaginaSeller = {
   periodo: { granularidade: "mes", inicio: "2026-11-01", fim: "2026-11-30" },
   avisos: [],
+  ote_100: null,
+  dias_uteis: { decorridos: 1, total: 22 },
+  recordes: { dia: null, mes: null },
   sellers: [
     { id_user: "13", nome: "Lucas", imagem_url: "lucas.png", numeros_captados: 7, numeros_captados_hoje: 1, meta: null },
     { id_user: "4", nome: "Duda", imagem_url: null, numeros_captados: 8, numeros_captados_hoje: 2, meta: 88 },
@@ -97,8 +100,54 @@ it("número captado de um seller sobe no refresh → toca o plin de seller", asy
   expect(plin).toHaveBeenCalledWith("seller");
 });
 
+it("previsão de fechamento usa os dias úteis da API: hoje inteiro e total DIAS_MES (12 no 1º dia → 264)", async () => {
+  vi.mocked(buscarPaginaSeller).mockResolvedValueOnce({
+    ...RESPOSTA,
+    sellers: [{ id_user: "13", nome: "Lucas", imagem_url: null, numeros_captados: 12, numeros_captados_hoje: 12, meta: 440 }],
+  });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking Seller" });
+  expect(document.querySelector("[data-run-rate] span")?.textContent).toBe("264 números (60% da meta)");
+});
+
+it("o run rate do ranking mostra a OTE 100% vinda da API", async () => {
+  vi.mocked(buscarPaginaSeller).mockResolvedValueOnce({ ...RESPOSTA, ote_100: 2000 });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking Seller" });
+  const otes = document.querySelectorAll("[data-ote]");
+  expect(otes.length).toBeGreaterThan(0);
+  otes.forEach((el) => {
+    expect(el.textContent?.replace(/ /g, " ")).toBe("R$ 2.000,00");
+  });
+});
+
 it("pede o ranking com o período do filtro da URL", async () => {
   renderizar("/seller?granularidade=mes&periodo=2026-09");
   await screen.findByRole("list", { name: "Ranking Seller" });
   expect(buscarPaginaSeller).toHaveBeenCalledWith({ granularidade: "mes", periodo: "2026-09" });
+});
+
+it("mostra só o recorde do dia, com o nome do seller da lista; o do mês não aparece", async () => {
+  vi.mocked(buscarPaginaSeller).mockResolvedValueOnce({
+    ...RESPOSTA,
+    recordes: {
+      dia: { id_user: "13", valor: 7, data: "2026-11-02" },
+      mes: { id_user: "4", valor: 80, mes: "2026-10" },
+    },
+  });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking Seller" });
+  const recordes = document.querySelectorAll("[data-recorde]");
+  expect(recordes).toHaveLength(1);
+  expect(recordes[0].textContent).toContain("Lucas: 7");
+});
+
+it("recorde do dia de id fora da lista não aparece", async () => {
+  vi.mocked(buscarPaginaSeller).mockResolvedValueOnce({
+    ...RESPOSTA,
+    recordes: { dia: { id_user: "999", valor: 7, data: "2026-11-02" }, mes: null },
+  });
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking Seller" });
+  expect(document.querySelector("[data-recorde]")).toBeNull();
 });
