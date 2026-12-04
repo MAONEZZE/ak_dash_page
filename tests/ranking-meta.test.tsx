@@ -50,6 +50,7 @@ describe("RankingMeta", () => {
     const [ana, bia] = screen.getAllByRole("listitem");
     expect(ana.querySelector("[data-numeros]")?.textContent).toBe("+2 hoje30/ 4075%");
     expect(bia.querySelector("[data-hoje]")).toBeNull();
+    expect(bia.querySelector("[data-hoje-barra]")).toBeNull();
   });
 
   it("header traz a meta do mês do time e o badge informado", () => {
@@ -65,7 +66,7 @@ describe("RankingMeta", () => {
     expect(document.querySelector("[data-total-geral]")).toBeNull();
   });
 
-  it("barra: acumulado do mês e o dia sobrepostos a partir do início, sobre 120% da meta, marcadores e tick de ritmo", () => {
+  it("barra: acumulado do mês e o dia a partir do início, o dia por cima, com o número do dia na ponta dele; sobre 120% da meta, marcadores e tick de ritmo", () => {
     renderizar([item("Ana", 30, 6)]); // meta 40 → trilho de 48
 
     const linha = screen.getByRole("listitem");
@@ -75,6 +76,10 @@ describe("RankingMeta", () => {
     for (const seg of ["acumulado", "hoje"]) expect(segmento(seg).classList.contains("left-0")).toBe(true);
     // o dia vem depois no DOM: pinta na frente do mês
     expect(segmento("acumulado").compareDocumentPosition(segmento("hoje")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // número do dia abaixo da ponta da barra do dia (6/48 = 12,5%)
+    const numeroDoDia = linha.querySelector("[data-hoje-barra]") as HTMLElement;
+    expect(numeroDoDia.textContent).toBe("+6");
+    expect(numeroDoDia.style.left).toContain("12.5%");
     expect(screen.getByRole("progressbar").getAttribute("aria-label")).toBe("Inscrições de Ana");
 
     // 30 de 40 (75%): passou 70%, não passou 80%, 90%, 100% nem 120%

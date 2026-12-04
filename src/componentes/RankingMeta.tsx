@@ -120,8 +120,9 @@ function LinhaRanking({
   const { valor, valorHoje, meta } = item;
   const metaValida = meta !== null && meta > 0 ? meta : null;
   const escala = metaValida !== null ? metaValida * TETO_DA_BARRA : 0;
-  // Largura sobre meta × 1,2, cortada no fim do trilho.
-  const largura = (v: number) => (escala > 0 ? `${(Math.min(v, escala) / escala) * 100}%` : "0%");
+  // Posição sobre meta × 1,2, cortada no fim do trilho (em %).
+  const pct = (v: number) => (escala > 0 ? (Math.min(Math.max(v, 0), escala) / escala) * 100 : 0);
+  const largura = (v: number) => `${pct(v)}%`;
   const projecao = decorridos > 0 ? Math.round((valor / decorridos) * total) : valor;
   const pctProjecao = metaValida !== null ? Math.round((projecao / metaValida) * 100) : null;
   const ritmo = total > 0 ? (decorridos / total / TETO_DA_BARRA) * 100 : 0;
@@ -149,7 +150,7 @@ function LinhaRanking({
         </div>
       </div>
 
-      <div className="relative pt-10">
+      <div className={`relative pt-10${valorHoje > 0 && escala > 0 ? " pb-7" : ""}`}>
         {metaValida !== null &&
           MARCADORES.map((m) => {
             const atingido = valor >= metaValida * m.fracao;
@@ -180,7 +181,7 @@ function LinhaRanking({
           aria-valuemin={0}
           aria-valuemax={metaValida ?? undefined}
         >
-          {/* Sobrepostas, as duas a partir do início: o acumulado do mês atrás, o dia na frente. */}
+          {/* As duas a partir do início: o acumulado do mês atrás, o dia na frente (por cima). */}
           <span data-segmento="acumulado" className="absolute inset-y-0 left-0" style={{ width: largura(valor), background: VERDE_ESCURO }} />
           <span data-segmento="hoje" className="absolute inset-y-0 left-0" style={{ width: largura(valorHoje), background: VERDE_CLARO }} />
           <span data-ritmo className="absolute inset-y-0 w-px bg-muted" style={{ left: `${ritmo}%` }} />
@@ -193,6 +194,16 @@ function LinhaRanking({
             className="absolute -inset-y-2 w-[3px] -translate-x-1/2 rounded-full bg-fogo"
             style={{ left: `${(Math.min(metaDiaria, escala) / escala) * 100}%` }}
           />
+        )}
+        {/* Número do dia logo abaixo da ponta da barra do dia (no mínimo 1em do início, para não sair do card). */}
+        {valorHoje > 0 && escala > 0 && (
+          <span
+            data-hoje-barra
+            className="absolute top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[24px] font-bold leading-none"
+            style={{ left: `max(${pct(valorHoje)}%, 1em)`, color: VERDE_CLARO }}
+          >
+            +{formatarNumero(valorHoje)}
+          </span>
         )}
         </div>
       </div>
