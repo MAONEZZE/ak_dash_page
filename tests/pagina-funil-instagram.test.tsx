@@ -132,6 +132,24 @@ it("com total da API (ranking de seller), funil, velocímetro e TOTAL usam ele; 
   expect(mary?.textContent).toContain("6");
 });
 
+it("ignora o que não tem perfil (ex.: etiqueta ia_insta) no funil, no velocímetro e no TOTAL", async () => {
+  vi.mocked(buscarFunil).mockResolvedValueOnce({ ...RESPOSTA, sem_conta: { ...ZERO, abordagens: 50, numeros_captados: 3 } });
+  render(
+    <MemoryRouter initialEntries={["/funil-instagram?granularidade=mes&periodo=2026-11"]}>
+      <AtualizacaoProvider>
+        <FunilInstagram />
+      </AtualizacaoProvider>
+    </MemoryRouter>,
+  );
+
+  const lista = await screen.findByRole("list", { name: "Funil Instagram" });
+  expect(screen.getByRole("meter", { name: "Números Captados" }).getAttribute("aria-valuenow")).toBe("10");
+  const etapas = within(lista).getAllByRole("listitem");
+  expect(etapas[0].textContent).toContain("200");
+  expect(etapas[0].textContent).not.toContain("250");
+  expect(etapas[2].textContent).toContain("10");
+});
+
 it("escolher um perfil filtra funil e cards", async () => {
   render(
     <MemoryRouter initialEntries={["/funil-instagram?granularidade=mes&periodo=2026-11"]}>
