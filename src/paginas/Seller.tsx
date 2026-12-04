@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AvisoFontes } from "../componentes/AvisoFontes";
 import { CardEsqueleto } from "../componentes/CardEsqueleto";
-import { RankingMeta, type RecordeExibido } from "../componentes/RankingMeta";
+import { RankingMeta } from "../componentes/RankingMeta";
 import { buscarPaginaSeller } from "../lib/api";
 import { useAtualizacao } from "../lib/atualizacao";
 import { useFiltrosAtuais } from "../lib/periodo";
@@ -85,12 +85,6 @@ export function Seller() {
     );
   }
 
-  // Backend sem recordes (deploy atrasado): sem recorde em vez de tela branca.
-  const dia = dado.recordes?.dia ?? null;
-  const pessoaDoRecorde = dia && dado.sellers.find((s) => s.id_user === dia.id_user);
-  const recordeDia: RecordeExibido | null =
-    dia && pessoaDoRecorde ? { nome: pessoaDoRecorde.nome, imagemUrl: pessoaDoRecorde.imagem_url, valor: dia.valor } : null;
-
   return (
     <>
       <AvisoFontes avisos={dado.avisos} />
@@ -107,12 +101,9 @@ export function Seller() {
             imagemUrl: s.imagem_url,
           }))}
           janela={{ inicio: dado.periodo.inicio, fim: dado.periodo.fim }}
-          diasUteis={dado.dias_uteis ?? { decorridos: 0, total: 0 }}
           unidade={{ singular: "número", plural: "números" }}
           legendaHoje="Números de hoje"
           vazio="Nenhum seller ativo."
-          ote100={dado.ote_100}
-          recordeDia={recordeDia}
         />
       </div>
     </>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AvisoFontes } from "../componentes/AvisoFontes";
 import { CardEsqueleto } from "../componentes/CardEsqueleto";
-import { RankingMeta, type RecordeExibido } from "../componentes/RankingMeta";
+import { RankingMeta } from "../componentes/RankingMeta";
 import { useEventoSelecionado } from "../componentes/PillEvento";
 import { buscarPaginaSdr } from "../lib/api";
 import { useAtualizacao } from "../lib/atualizacao";
@@ -87,12 +87,6 @@ export function Sdr() {
     );
   }
 
-  // Backend sem recordes (deploy atrasado): sem recorde em vez de tela branca.
-  const dia = dado.recordes?.dia ?? null;
-  const pessoaDoRecorde = dia && dado.sdrs.find((s) => s.id_user === dia.id_user);
-  const recordeDia: RecordeExibido | null =
-    dia && pessoaDoRecorde ? { nome: pessoaDoRecorde.nome, imagemUrl: pessoaDoRecorde.imagem_url, valor: dia.valor } : null;
-
   return (
     <>
       <AvisoFontes avisos={dado.avisos} />
@@ -109,13 +103,10 @@ export function Sdr() {
             meta: s.ranking_mes.meta,
           }))}
           janela={dado.janela_meta ?? dado.mes_ranking}
-          diasUteis={dado.dias_uteis ?? { decorridos: 0, total: 0 }}
           unidade={{ singular: "inscrição", plural: "inscrições" }}
           legendaHoje="Inscrições de hoje"
           badge={dado.inscritos_sed_mes !== null ? `${formatarNumero(dado.inscritos_sed_mes)} inscritos` : null}
           vazio="Nenhum SDR ativo."
-          ote100={dado.ote_100}
-          recordeDia={recordeDia}
         />
       </div>
     </>

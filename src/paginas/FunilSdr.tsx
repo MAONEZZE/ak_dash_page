@@ -189,11 +189,15 @@ export function FunilSdr() {
           rotuloNoCanto
           etapas={etapasSdr(funil)}
           conversaoTotal={razao(funil.inscritos, funil.oportunidades)}
-          lateral={{
-            rotulo: "Oportunidades",
-            texto: `${formatarNumero(funil.numeros_captados)} números + ${formatarNumero(funil.indicacoes)} indicações`,
-            aoLadoDe: 0,
-          }}
+          lateral={
+            origem === "geral"
+              ? {
+                  rotulo: "Oportunidades",
+                  texto: `${formatarNumero(funil.numeros_captados)} números + ${formatarNumero(funil.indicacoes)} indicações`,
+                  aoLadoDe: 0,
+                }
+              : undefined
+          }
           extraCabecalho={
             <div role="tablist" aria-label="Origem do funil" className="flex flex-wrap gap-1.5">
               {ORIGENS_FUNIL_SDR.map((o) => (
