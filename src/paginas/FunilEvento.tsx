@@ -159,24 +159,28 @@ export function FunilEvento() {
               valorCentral
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
               label="Total (SED)"
+              fonteDado="SED"
               value={formatarNumero(dado.evento.total)}
             />
             <CardKpi
               valorCentral
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
               label="Pendentes"
+              fonteDado="SED"
               value={formatarNumero(dado.evento.pendentes)}
             />
             <CardKpi
               valorCentral
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
               label="Aprovados"
+              fonteDado="SED"
               value={formatarNumero(dado.evento.aprovados)}
             />
             <CardKpi
               valorCentral
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
               label="Rejeitados"
+              fonteDado="SED"
               value={formatarNumero(dado.evento.rejeitados)}
             />
             <CardKpi
@@ -184,12 +188,14 @@ export function FunilEvento() {
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
               label="Conversão"
               subtitulo="inscritos → vendas"
+              fonteDado="Pipedrive + SED"
               value={formatarTaxa(conversao)}
             />
             <CardKpi
               valorCentral
               classeTamanhoValor={TAMANHO_VALOR_EVENTO}
               label="Almoços pagos"
+              fonteDado="Pipedrive"
               value={formatarNumero(dado.evento.almocos_pagos)}
             />
           </section>
@@ -216,6 +222,7 @@ export function FunilEvento() {
           }
           rodape={`Inscritos: ${formatarNumero(base)}`}
           conversaoTotal={razao(dado.funil.vendas, base)}
+          fonteDado="Pipedrive + SED"
         />
       </div>
     </div>

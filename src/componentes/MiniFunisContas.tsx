@@ -2,6 +2,7 @@ import { formatarNumero } from "../lib/formato";
 import { formatarTaxa, largurasEtapas } from "../lib/funil";
 import type { EtapaFunil } from "./FunilBarras";
 import { useContaSelecionada, useDefinirConta } from "./PillConta";
+import { FonteDado } from "./FonteDado";
 
 export interface ContaMiniFunil {
   nome: string;
@@ -10,12 +11,12 @@ export interface ContaMiniFunil {
 }
 
 /** Mini-funis lado a lado, um por conta, com valores por etapa e conversão total. */
-export function MiniFunisContas({ titulo, contas }: { titulo: string; contas: ContaMiniFunil[] }) {
+export function MiniFunisContas({ titulo, contas, fonteDado }: { titulo: string; contas: ContaMiniFunil[]; fonteDado?: string }) {
   const selecionada = useContaSelecionada();
   const definirConta = useDefinirConta();
 
   return (
-    <section aria-label={titulo} className="glass-panel flex min-w-0 flex-col gap-3 rounded-[24px] p-5">
+    <section aria-label={titulo} className="relative glass-panel flex min-w-0 flex-col gap-3 rounded-[24px] p-5">
       <h3 className="text-[15px] font-bold uppercase tracking-[0.13em]">{titulo}</h3>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {contas.map((conta) => {
@@ -50,6 +51,7 @@ export function MiniFunisContas({ titulo, contas }: { titulo: string; contas: Co
           );
         })}
       </ul>
+      <FonteDado fonte={fonteDado} />
     </section>
   );
 }

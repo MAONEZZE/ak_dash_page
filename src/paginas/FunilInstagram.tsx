@@ -140,9 +140,11 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
             rotulo="Números Captados"
             valor={totais(dado, null).numeros_captados}
             meta={dado.meta_numeros_captados}
+            fonteDado="Pipedrive"
           />
         }
         etapas={etapasInstagram(m)}
+        fonteDado="Planilha Instagram + Pipedrive"
         lateral={{
           rotulo: "Follow-ups",
           texto:
@@ -154,11 +156,12 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
         }}
       />
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <CardKpi label="Follow-ups" value={formatarNumero(m.fups)} />
-        <CardKpi label="Indicações Captadas" value={formatarNumero(m.indicacoes)} />
+        <CardKpi label="Follow-ups" value={formatarNumero(m.fups)} fonteDado="Planilha Instagram" />
+        <CardKpi label="Indicações Captadas" value={formatarNumero(m.indicacoes)} fonteDado="Planilha Instagram" />
       </section>
       <MiniFunisContas
         titulo="Funil por perfil"
+        fonteDado="Planilha Instagram + Pipedrive"
         contas={dado.contas.map((c) => ({
           nome: c.nome,
           etapas: etapasInstagram(c.metricas),
@@ -172,8 +175,9 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
         linhas={dado.contas.map((c) => linhaInstagram(c.nome, c.metricas))}
         total={linhaInstagram("TOTAL", totais(dado, null))}
         destacada={conta}
+        fonteDado="Planilha Instagram + Pipedrive"
       />
-      <GraficoContasFunil contas={dado.contas} periodo={dado.periodo} metricas={METRICAS_GRAFICO_INSTAGRAM} />
+      <GraficoContasFunil contas={dado.contas} periodo={dado.periodo} metricas={METRICAS_GRAFICO_INSTAGRAM} fonteDado="Planilha Instagram + Pipedrive" />
     </>
   );
 }

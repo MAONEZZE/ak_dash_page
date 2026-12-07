@@ -116,6 +116,7 @@ export function Sdr() {
           vazio="Nenhum SDR ativo."
           ote100={dado.ote_100}
           recordeDia={recordeDia}
+          fonteDado="Planilha SDRs · inscritos do evento: SED"
         />
       </div>
     </>

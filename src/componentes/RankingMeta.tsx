@@ -1,6 +1,7 @@
 import type { DiasUteis } from "../lib/tipos-api";
 import { formatarMoeda, formatarNumero } from "../lib/formato";
 import { Avatar } from "./Avatar";
+import { FonteDado } from "./FonteDado";
 
 /** A largura do trilho da barra é 120% da meta. */
 const TETO_DA_BARRA = 1.2;
@@ -238,6 +239,7 @@ export function RankingMeta({
   diasUteis,
   ote100 = null,
   recordeDia = null,
+  fonteDado,
 }: {
   titulo: string;
   rotuloLista: string;
@@ -251,6 +253,8 @@ export function RankingMeta({
   diasUteis: DiasUteis;
   ote100?: number | null;
   recordeDia?: RecordeExibido | null;
+  /** Origem do dado, no canto inferior direito (ex.: "Pipedrive"). */
+  fonteDado?: string;
 }) {
   const ordenados = [...itens].sort((a, b) => b.valor - a.valor);
   const metaDoMes = ordenados.reduce((soma, i) => soma + (i.meta ?? 0), 0);
@@ -303,6 +307,7 @@ export function RankingMeta({
         </ol>
       )}
       </div>
+      <FonteDado fonte={fonteDado} noFluxo />
     </article>
   );
 }

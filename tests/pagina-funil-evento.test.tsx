@@ -35,12 +35,12 @@ it("mostra o evento e os cards do evento com a conversão inscritos → vendas e
   await screen.findByRole("heading", { name: /Imersão Alta Cadência/ });
   const bloco = screen.getByRole("region", { name: "Cards do evento" });
   expect([...bloco.querySelectorAll("article")].map((c) => c.textContent)).toEqual([
-    "Total (SED)6",
-    "Pendentes2",
-    "Aprovados3",
-    "Rejeitados1",
-    "Conversãoinscritos → vendas16,7%",
-    "Almoços pagos7",
+    "Total (SED)6Fonte: SED",
+    "Pendentes2Fonte: SED",
+    "Aprovados3Fonte: SED",
+    "Rejeitados1Fonte: SED",
+    "Conversãoinscritos → vendas16,7%Fonte: Pipedrive + SED",
+    "Almoços pagos7Fonte: Pipedrive",
   ]);
   expect(bloco.classList.contains("xl:grid-cols-6")).toBe(true);
 });
@@ -90,7 +90,7 @@ it("conversão do evento é vendas ÷ soma de todas as etapas", async () => {
   await screen.findByRole("heading", { name: /Imersão Alta Cadência/ });
   const bloco = screen.getByRole("region", { name: "Cards do evento" });
   const cards = bloco.querySelectorAll("article");
-  expect([...cards].find((c) => c.textContent?.startsWith("Conversão"))!.textContent).toBe("Conversãoinscritos → vendas10,0%");
+  expect([...cards].find((c) => c.textContent?.startsWith("Conversão"))!.textContent).toBe("Conversãoinscritos → vendas10,0%Fonte: Pipedrive + SED");
   const conversaoTotal = screen.getByRole("group", { name: "Conversão total do funil" });
   expect(conversaoTotal.textContent).toBe("Conversão total do funil10,0%");
 });
@@ -104,7 +104,7 @@ it("sem inscritos a conversão é 0,0% e não traço", async () => {
   await screen.findByRole("heading", { name: /Imersão Alta Cadência/ });
   const bloco = screen.getByRole("region", { name: "Cards do evento" });
   const cards = bloco.querySelectorAll("article");
-  expect([...cards].find((c) => c.textContent?.startsWith("Conversão"))!.textContent).toBe("Conversãoinscritos → vendas0,0%");
+  expect([...cards].find((c) => c.textContent?.startsWith("Conversão"))!.textContent).toBe("Conversãoinscritos → vendas0,0%Fonte: Pipedrive + SED");
 });
 
 it("sem imersão mostra o aviso e nenhum card do evento", async () => {
@@ -117,4 +117,19 @@ it("sem imersão mostra o aviso e nenhum card do evento", async () => {
   await screen.findByText("Nenhuma imersão encontrada");
   expect(screen.queryByRole("region", { name: "Cards do evento" })).toBeNull();
   expect(screen.getByRole("list", { name: "Funil do Evento" })).toBeTruthy();
+});
+
+it("cada card do funil evento mostra a fonte do dado no canto", async () => {
+  renderizar();
+  await screen.findByRole("heading", { name: /Imersão Alta Cadência/ });
+  const fontes = [...document.querySelectorAll("[data-fonte-dado]")].map((f) => f.textContent);
+  expect(fontes).toEqual([
+    "Fonte: SED",
+    "Fonte: SED",
+    "Fonte: SED",
+    "Fonte: SED",
+    "Fonte: Pipedrive + SED",
+    "Fonte: Pipedrive",
+    "Fonte: Pipedrive + SED",
+  ]);
 });

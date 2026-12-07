@@ -113,6 +113,7 @@ export function Seller() {
           vazio="Nenhum seller ativo."
           ote100={dado.ote_100}
           recordeDia={recordeDia}
+          fonteDado="Pipedrive"
         />
       </div>
     </>
