@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { formatarTaxa, formatoFunil, indiceGargalo } from "../lib/funil";
 import { formatarNumero } from "../lib/formato";
+import { FonteDado } from "./FonteDado";
 
 export interface EtapaFunil {
   rotulo: string;
@@ -98,6 +99,7 @@ export function FunilBarras({
   rotuloNoCanto = false,
   preencherAltura = false,
   rodape,
+  fonteDado,
 }: {
   titulo: string;
   etapas: EtapaFunil[];
@@ -115,6 +117,8 @@ export function FunilBarras({
   preencherAltura?: boolean;
   /** Texto no canto inferior direito do card do funil (ex.: "Inscritos: X" no Funil Evento). */
   rodape?: string;
+  /** Origem do dado do card do funil, no canto inferior direito (o `aoLado` traz a dele). */
+  fonteDado?: string;
 }) {
   const formato = formatoFunil(etapas.length);
   const gargalo = indiceGargalo(
@@ -125,7 +129,7 @@ export function FunilBarras({
   const preencher = (classes: string) => (preencherAltura ? ` ${classes}` : "");
 
   const cardFunil = (
-    <div data-funil-card className={`glass-panel flex flex-col gap-4 rounded-[24px] p-5${preencher("md:h-full md:min-h-0 md:gap-1.5")}`}>
+    <div data-funil-card className={`relative glass-panel flex flex-col gap-4 rounded-[24px] p-5${preencher("md:h-full md:min-h-0 md:gap-1.5")}`}>
       <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <h2 className={`font-display text-[22px] font-bold tracking-tight${preencher(TEXTO_TITULO_SEM_ZOOM)}`}>
           {titulo}
@@ -248,6 +252,7 @@ export function FunilBarras({
           {rodape}
         </p>
       )}
+      <FonteDado fonte={fonteDado} />
     </div>
   );
 

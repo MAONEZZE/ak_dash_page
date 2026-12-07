@@ -15,6 +15,7 @@ import { statusDoAtingimento } from "../lib/atingimento";
 import { formatarNumero } from "../lib/formato";
 import { calcularRitmo } from "../lib/ritmo";
 import type { DiasUteis, FaltaFolga } from "../lib/tipos-api";
+import { FonteDado } from "./FonteDado";
 import { ProgressBar } from "./ProgressBar";
 import { RodapeAtingimento } from "./RodapeAtingimento";
 import { StatusChip } from "./StatusChip";
@@ -68,6 +69,8 @@ interface CardKpiProps {
   valorCentral?: boolean;
   /** Classe de tamanho do número que substitui a escala padrão (ex.: grade de 5 cards do Funil Evento, onde 95px corta "20,0%"). */
   classeTamanhoValor?: string;
+  /** Origem do dado, no canto inferior direito (ex.: "Pipedrive"). */
+  fonteDado?: string;
 }
 
 /** Card de vidro do redesenho novo_template — usado nos grids de KPI de Comercial/Geral/Financeiro. */
@@ -106,6 +109,7 @@ export function CardKpi({
   pastel,
   valorCentral = false,
   classeTamanhoValor,
+  fonteDado,
 }: CardKpiProps) {
   const largura = pct === null ? 0 : Math.min(Math.max(pct, 0), 100);
   const escuro = variante === "escuro";
@@ -120,7 +124,7 @@ export function CardKpi({
 
   return (
     <article
-      className={`flex flex-col overflow-hidden rounded-[24px] ${compacto ? CARD_COMPACTO_CAIXA : "min-h-[168px] gap-3.5 px-[18px] pb-[15px] pt-[17px]"} ${pastel ? `card-pastel ${pastel}` : escuro ? "glass-panel-escuro" : "glass-panel"}`}
+      className={`relative flex flex-col overflow-hidden rounded-[24px] ${compacto ? CARD_COMPACTO_CAIXA : "min-h-[168px] gap-3.5 px-[18px] pb-[15px] pt-[17px]"} ${pastel ? `card-pastel ${pastel}` : escuro ? "glass-panel-escuro" : "glass-panel"}`}
     >
       <div className="flex items-start justify-between gap-2">
         <span
@@ -259,6 +263,7 @@ export function CardKpi({
           </span>
         </div>
       )}
+      <FonteDado fonte={fonteDado} />
     </article>
   );
 }

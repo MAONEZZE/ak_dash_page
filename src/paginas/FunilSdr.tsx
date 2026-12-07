@@ -87,6 +87,17 @@ function linha(nome: string, m: MetricasSdrFunil): LinhaFunil {
   return { nome, valores: { ...m } };
 }
 
+/**
+ * Fonte do card do funil por origem: tudo do Pipedrive, menos os números captados do Instagram,
+ * que vêm da planilha dos sellers (a fonte do ranking de seller, ver `funis_por_origem` no backend).
+ */
+const FONTE_FUNIL: Record<OrigemFunilSdr, string> = {
+  geral: "Pipedrive + Planilha Sellers",
+  linkedin: "Pipedrive",
+  instagram: "Pipedrive + Planilha Sellers",
+  indicacao: "Pipedrive",
+};
+
 /** SDRs com card próprio de inscrições do período (aba da planilha de cada um). */
 const SDRS_COM_CARD = ["Juca", "Jennifer"];
 
@@ -189,6 +200,7 @@ export function FunilSdr() {
           titulo="Funil SDR"
           rotuloNoCanto
           etapas={etapasSdr(funil)}
+          fonteDado={FONTE_FUNIL[origem]}
           conversaoTotal={razao(funil.inscritos, funil.oportunidades)}
           lateral={{
             rotulo: "Oportunidades",
@@ -218,6 +230,7 @@ export function FunilSdr() {
               // (mês = soma das diárias × DIAS_MES, calculada no backend).
               valor={inscricoesTime?.realizado ?? 0}
               meta={inscricoesTime?.meta_periodo ?? null}
+              fonteDado="Planilha SDRs"
             />
           }
         />
@@ -240,6 +253,7 @@ export function FunilSdr() {
             rotulo={`Inscrições ${nome}`}
             valor={sdr?.metricas.inscricoes_realizadas ?? 0}
             meta={sdr?.meta_inscricoes ?? null}
+            fonteDado="Planilha SDRs"
           />
         ))}
       </section>
@@ -249,12 +263,14 @@ export function FunilSdr() {
         colunas={COLUNAS}
         linhas={dado.sdrs.map((s) => linha(s.nome, s.metricas))}
         total={linha("TOTAL", somar(dado))}
+        fonteDado="Pipedrive + Planilha SDRs"
       />
       <GraficoContasFunil
         titulo="Evolução por SDR"
         contas={dado.sdrs}
         periodo={dado.periodo}
         metricas={METRICAS_GRAFICO}
+        fonteDado="Pipedrive + Planilha SDRs"
       />
     </div>
   );

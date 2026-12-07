@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatarNumero } from "../lib/formato";
 import { escalaMetades, serieGraficoContas, type SerieDiaria } from "../lib/funil";
 import type { Periodo } from "../lib/tipos-api";
+import { FonteDado } from "./FonteDado";
 
 const W = 1000;
 const H = 300;
@@ -35,12 +36,15 @@ export function GraficoContasFunil<K extends string>({
   metricas,
   titulo = "Evolução por conta",
   hoje = new Date(),
+  fonteDado,
 }: {
   contas: SerieDiaria<K>[];
   periodo: Periodo;
   metricas: { chave: K; rotulo: string }[];
   titulo?: string;
   hoje?: Date;
+  /** Origem do dado, no canto inferior direito (ex.: "Pipedrive"). */
+  fonteDado?: string;
 }) {
   const [metrica, setMetrica] = useState<K>(metricas[0].chave);
   const { rotulos, series } = serieGraficoContas(contas, metrica, periodo, hoje);
@@ -59,7 +63,7 @@ export function GraficoContasFunil<K extends string>({
   noCelular.add(n - 1);
 
   return (
-    <section className="glass-panel flex flex-col gap-4 rounded-[24px] p-5">
+    <section className="relative glass-panel flex flex-col gap-4 rounded-[24px] p-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-[24px] font-bold tracking-tight">{titulo}</h2>
         <label className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.13em] text-muted">
@@ -166,6 +170,7 @@ export function GraficoContasFunil<K extends string>({
           )}
         </div>
       </figure>
+      <FonteDado fonte={fonteDado} />
     </section>
   );
 }

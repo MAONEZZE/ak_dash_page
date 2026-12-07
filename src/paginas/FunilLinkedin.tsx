@@ -150,9 +150,11 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
             rotulo="Números Captados"
             valor={somarContas(dado.contas, null, dado.sem_conta).numeros_captados}
             meta={dado.meta_numeros_captados}
+            fonteDado="Pipedrive"
           />
         }
         etapas={etapasLinkedin(m)}
+        fonteDado="Planilha LinkedIn + Pipedrive"
         lateral={{
           rotulo: "Follow de abordagem",
           texto:
@@ -164,13 +166,14 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
         }}
       />
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <CardKpi label="Abordagens + Follows" value={formatarNumero(m.abordagens)} />
-        <CardKpi label="InMails enviados" value={formatarNumero(m.in_mails)} />
-        <CardKpi label="Follow-ups" value={formatarNumero(m.fups)} />
-        <CardKpi label="Média de números captados" subtitulo={media.unidade === "hora" ? "por hora" : "por dia"} value={umaCasa(media.valor)} />
+        <CardKpi label="Abordagens + Follows" value={formatarNumero(m.abordagens)} fonteDado="Planilha LinkedIn" />
+        <CardKpi label="InMails enviados" value={formatarNumero(m.in_mails)} fonteDado="Planilha LinkedIn" />
+        <CardKpi label="Follow-ups" value={formatarNumero(m.fups)} fonteDado="Planilha LinkedIn" />
+        <CardKpi label="Média de números captados" subtitulo={media.unidade === "hora" ? "por hora" : "por dia"} value={umaCasa(media.valor)} fonteDado="Pipedrive" />
       </section>
       <MiniFunisContas
         titulo="Funil por LinkedIn"
+        fonteDado="Planilha LinkedIn + Pipedrive"
         contas={dado.contas.map((c) => ({ nome: c.nome, etapas: etapasLinkedin(c.metricas), conversaoTotal: taxasLinkedin(c.metricas).conversaoTotal }))}
       />
       <TabelaContasFunil
@@ -180,8 +183,9 @@ function Conteudo({ dado, conta }: { dado: RespostaFunil; conta: string | null }
         linhas={dado.contas.map((c) => linhaLinkedin(c.nome, c.metricas))}
         total={linhaLinkedin("TOTAL", somarContas(dado.contas, null, dado.sem_conta))}
         destacada={conta}
+        fonteDado="Planilha LinkedIn + Pipedrive"
       />
-      <GraficoContasFunil contas={dado.contas} periodo={dado.periodo} metricas={METRICAS_GRAFICO_LINKEDIN} />
+      <GraficoContasFunil contas={dado.contas} periodo={dado.periodo} metricas={METRICAS_GRAFICO_LINKEDIN} fonteDado="Planilha LinkedIn + Pipedrive" />
     </>
   );
 }

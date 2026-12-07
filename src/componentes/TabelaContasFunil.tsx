@@ -2,6 +2,7 @@ import { fotoConta } from "../lib/fotos-contas";
 import { formatarNumero } from "../lib/formato";
 import { Avatar } from "./Avatar";
 import { extremosPorColuna, formatarTaxa, type ColunaFunil, type ExtremosColuna, type LinhaFunil } from "../lib/funil";
+import { FonteDado } from "./FonteDado";
 
 const CABECALHO = "text-[13px] font-semibold uppercase tracking-[0.08em] text-muted";
 
@@ -38,10 +39,10 @@ function celulas(colunas: ColunaFunil[], linha: LinhaFunil, extremos: ExtremosCo
  * Tabela de um funil por conta (LinkedIn ou Instagram): uma linha por conta, mais TOTAL
  * no rodapé. `destacada` marca a conta selecionada no filtro (`aria-current`).
  */
-export function TabelaContasFunil({ titulo, rotuloConta, colunas, linhas, total, destacada }: { titulo: string; rotuloConta: string; colunas: ColunaFunil[]; linhas: LinhaFunil[]; total: LinhaFunil; destacada?: string | null }) {
+export function TabelaContasFunil({ titulo, rotuloConta, colunas, linhas, total, destacada, fonteDado }: { titulo: string; rotuloConta: string; colunas: ColunaFunil[]; linhas: LinhaFunil[]; total: LinhaFunil; destacada?: string | null; fonteDado?: string }) {
   const extremos = extremosPorColuna(colunas, linhas);
   return (
-    <article className="glass-panel flex min-w-0 flex-col gap-3 rounded-[24px] p-5">
+    <article className="relative glass-panel flex min-w-0 flex-col gap-3 rounded-[24px] p-5">
       <h3 className="text-[15px] font-bold uppercase tracking-[0.13em]">{titulo}</h3>
       <div className="overflow-x-auto">
         <table aria-label={titulo} className="w-full border-collapse text-left [&_td:not(:last-child)]:border-r [&_th:not(:last-child)]:border-r [&_td]:border-line [&_th]:border-line">
@@ -81,6 +82,7 @@ export function TabelaContasFunil({ titulo, rotuloConta, colunas, linhas, total,
           </tfoot>
         </table>
       </div>
+      <FonteDado fonte={fonteDado} />
     </article>
   );
 }

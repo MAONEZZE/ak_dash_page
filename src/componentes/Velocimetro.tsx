@@ -3,6 +3,7 @@ import { COR_TEXTO, statusDoAtingimento } from "../lib/atingimento";
 import { formatarNumero } from "../lib/formato";
 import { umaCasa } from "../lib/funil";
 import { StatusChip } from "./StatusChip";
+import { FonteDado } from "./FonteDado";
 
 /** Meia-lua de 180° (raio 80): o arco vai de 0 (esquerda) até a meta (direita). */
 const ARCO = "M 20 100 A 80 80 0 0 1 180 100";
@@ -64,6 +65,7 @@ export function Velocimetro({
   fonte,
   tamanho = "normal",
   foto,
+  fonteDado,
 }: {
   rotulo: string;
   valor: number;
@@ -74,6 +76,8 @@ export function Velocimetro({
   tamanho?: "normal" | "compacto";
   /** Só no compacto: mostrada no canto superior esquerdo no lugar do título (que segue como nome acessível do medidor). */
   foto?: ReactNode;
+  /** Origem do dado, no canto inferior direito (ex.: "Pipedrive"). */
+  fonteDado?: string;
 }) {
   const c = tamanho === "compacto";
   // Meta 0 = nada a fazer (ex.: capacidade do evento já atingida): conta como atingida.
@@ -87,7 +91,7 @@ export function Velocimetro({
   return (
     <div
       data-alerta={status}
-      className={`glass-panel card-velocimetro flex items-center justify-center rounded-[24px] ${c ? "min-h-[168px] px-3 pb-[15px] pt-[17px]" : "p-6"}`}
+      className={`relative glass-panel card-velocimetro flex items-center justify-center rounded-[24px] ${c ? "min-h-[168px] px-3 pb-[15px] pt-[17px]" : "p-6"}`}
     >
       <div
         role="meter"
@@ -201,6 +205,7 @@ export function Velocimetro({
             </div>
           ))}
       </div>
+      <FonteDado fonte={fonteDado} />
     </div>
   );
 }
