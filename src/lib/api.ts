@@ -19,6 +19,7 @@ import type {
   RespostaFunilEvento,
   RespostaFunilSdr,
   RespostaGeral,
+  RespostaOportunidadesSdr,
   RespostaPaginaSdr,
   RespostaPaginaSeller,
 } from "./tipos-api";
@@ -215,6 +216,11 @@ export async function buscarPaginaSdr(params: ParametrosFunil & { evento?: strin
     periodo: params.periodo,
     evento: params.evento ?? undefined,
   });
+}
+
+/** Oportunidades novas de hoje (LinkedIn e Instagram) no Pipedrive — sem filtro, é sempre hoje. */
+export async function buscarOportunidadesSdr(): Promise<RespostaOportunidadesSdr> {
+  return requisitar<RespostaOportunidadesSdr>("/sdr/oportunidades");
 }
 
 export async function buscarPaginaSeller(params: ParametrosFunil): Promise<RespostaPaginaSeller> {

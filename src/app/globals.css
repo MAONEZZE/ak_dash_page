@@ -749,6 +749,47 @@ html:not(.bp-sm) .filtros-header .glass-pill {
   animation: preencher-evento 5s linear forwards;
 }
 
+/* Barrinha da página em tela no carrossel do card do ranking da /sdr: enche em 10s, o tempo de cada página. */
+.barra-carrossel-preenchendo {
+  animation: preencher-evento 10s linear forwards;
+}
+
+/*
+ * Linha de oportunidade nova da /sdr: pisca na cor da fase do temporizador de 5 minutos —
+ * verde lento (5→4 min), amarelo mais rápido (4→3), vermelho bem rápido (3→0). `--cor-lead` é "r g b".
+ */
+@keyframes piscar-lead {
+  0%,
+  100% {
+    background-color: rgb(var(--cor-lead) / 6%);
+    box-shadow: inset 0 0 0 2px rgb(var(--cor-lead) / 25%);
+  }
+  50% {
+    background-color: rgb(var(--cor-lead) / 28%);
+    box-shadow: inset 0 0 0 3px rgb(var(--cor-lead) / 90%);
+  }
+}
+
+.lead-verde {
+  --cor-lead: var(--color-accent-rgb);
+  animation: piscar-lead 2s ease-in-out infinite;
+}
+
+.lead-amarelo {
+  --cor-lead: var(--color-warn-barra-rgb);
+  animation: piscar-lead 0.9s ease-in-out infinite;
+}
+
+.lead-vermelho {
+  --cor-lead: var(--color-bad-claro-rgb);
+  animation: piscar-lead 0.35s ease-in-out infinite;
+}
+
+.lead-estourado {
+  --cor-lead: var(--color-bad-claro-rgb);
+  background-color: rgb(var(--cor-lead) / 14%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
