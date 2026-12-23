@@ -547,6 +547,27 @@ export interface RespostaPaginaSdr {
   sdrs: SdrPaginaSdr[];
 }
 
+// ---- /sdr/oportunidades ----
+/** Negócio criado hoje com etiqueta PROSP_LINKEDIN ou PROSP_INSTA (2ª página do card do ranking da /sdr). */
+export interface OportunidadeSdr {
+  /** Id do negócio no Pipedrive. */
+  id: string;
+  /** Nome da pessoa do negócio; sem pessoa, o título do negócio. */
+  nome: string;
+  telefone: string | null;
+  origem: "linkedin" | "instagram";
+  /** add_time do negócio (ISO, SP): início do temporizador de 5 minutos. */
+  criado_em: string;
+}
+
+export interface RespostaOportunidadesSdr {
+  /** Relógio do servidor (ISO): corrige o relógio da TV antes de contar os 5 minutos. */
+  agora: string;
+  /** Da mais nova para a mais antiga. */
+  oportunidades: OportunidadeSdr[];
+  avisos: string[];
+}
+
 // ---- recordes (/sdr e /seller) ----
 /** Melhor dia de uma pessoa ativa em todo o histórico. */
 export interface RecordeDia {

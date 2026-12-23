@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buscarPaginaSdr } from "../src/lib/api";
@@ -41,7 +41,20 @@ const RESPOSTA: RespostaPaginaSdr = {
   ],
 };
 
-vi.mock("../src/lib/api", () => ({ buscarPaginaSdr: vi.fn(async () => RESPOSTA) }));
+const AGORA = "2026-12-18T10:00:00-03:00";
+const OPORTUNIDADES = {
+  agora: AGORA,
+  avisos: [],
+  oportunidades: [
+    { id: "91", nome: "Lead Novo", telefone: "+55 11 90000-0001", origem: "instagram" as const, criado_em: "2026-12-18T09:59:30-03:00" },
+    { id: "90", nome: "Lead Antigo", telefone: null, origem: "linkedin" as const, criado_em: "2026-12-18T09:00:00-03:00" },
+  ],
+};
+
+vi.mock("../src/lib/api", () => ({
+  buscarPaginaSdr: vi.fn(async () => RESPOSTA),
+  buscarOportunidadesSdr: vi.fn(async () => OPORTUNIDADES),
+}));
 vi.mock("../src/lib/som-audio", () => ({
   plin: vi.fn(),
   liberar: vi.fn(async () => true),
@@ -81,6 +94,33 @@ it("mostra só o card de ranking, com todos os SDRs e o total de inscritos do SE
   expect(screen.queryByText(/Ritmo de inscrições/)).toBeNull();
   const pagina = document.querySelector('[data-pagina="sdr"]') as HTMLElement;
   expect(pagina.querySelectorAll("article")).toHaveLength(1);
+});
+
+it("o card gira a cada 10s entre o ranking e as oportunidades novas de hoje", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date(AGORA));
+  renderizar();
+  await screen.findByRole("list", { name: "Ranking SDR" });
+  expect(screen.queryByRole("list", { name: "Oportunidades novas" })).toBeNull();
+
+  await act(async () => {
+    vi.advanceTimersByTime(10_000);
+  });
+  const lista = screen.getByRole("list", { name: "Oportunidades novas" });
+  expect(screen.queryByRole("list", { name: "Ranking SDR" })).toBeNull();
+  const [nova, antiga] = within(lista).getAllByRole("listitem");
+  expect(nova.textContent).toContain("Lead Novo");
+  expect(nova.textContent).toContain("+55 11 90000-0001");
+  expect(nova.querySelector("[data-origem]")?.textContent).toBe("Instagram");
+  expect(nova.getAttribute("data-fase")).toBe("verde");
+  expect(antiga.textContent).toContain("Sem telefone");
+  expect(antiga.getAttribute("data-fase")).toBe("estourado");
+  expect(antiga.querySelector("[data-temporizador]")?.textContent).toBe("00:00");
+
+  await act(async () => {
+    vi.advanceTimersByTime(10_000);
+  });
+  expect(screen.getByRole("list", { name: "Ranking SDR" })).toBeTruthy();
 });
 
 it("pede o ranking com o período do filtro da URL", async () => {
