@@ -206,8 +206,8 @@ it("mostra a tabela de todos os perfis com o selecionado destacado e o gráfico 
 
     expect(celulasDaLinha(tabela, "Mary")).toEqual(["Mary", "100", "30,0%", "30", "20,0%", "6", "6,0%"]);
     const fotoDe = (nome: string) => within(tabela).getByRole("cell", { name: nome }).querySelector("img")?.getAttribute("src");
-    expect(fotoDe("Mary")).toContain("/fotos_dash/mariana.jpeg");
-    expect(fotoDe("akeel")).toContain("/fotos_dash/akeel.jpeg");
+    expect(fotoDe("Mary")).toContain("/fotos/mariana.jpeg");
+    expect(fotoDe("akeel")).toContain("/fotos/akeel.jpeg");
     expect(celulasDaLinha(tabela, "akeel")).toEqual(["akeel", "100", "20,0%", "20", "20,0%", "4", "4,0%"]);
     expect(celulasDaLinha(tabela, "Jacob")).toEqual(["Jacob", "0", "—", "0", "—", "0", "—"]);
     expect(celulasDaLinha(tabela, "TOTAL")).toEqual(["TOTAL", "200", "25,0%", "50", "20,0%", "10", "5,0%"]);
