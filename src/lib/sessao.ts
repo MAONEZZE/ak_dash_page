@@ -89,3 +89,20 @@ export function renovarSessao(): Promise<string | null> {
   }
   return emAndamento;
 }
+
+export async function encerrarSessao(): Promise<void> {
+  const sessao = lerSessao();
+  if (sessao) {
+    try {
+      await fetch(`${BASE_URL}/auth/sair`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: sessao.refresh_token }),
+      });
+    } catch {
+      // sem rede o BFF não é avisado, mas a sessão local é encerrada mesmo assim
+    }
+  }
+  localStorage.removeItem(CHAVE);
+  window.dispatchEvent(new Event(EVENTO_SESSAO_ENCERRADA));
+}

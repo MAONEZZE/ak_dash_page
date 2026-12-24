@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENTO_SESSAO_ENCERRADA, entrarComSenha, lerSessao, renovarSessao } from "../src/lib/sessao";
+import { EVENTO_SESSAO_ENCERRADA, encerrarSessao, entrarComSenha, lerSessao, renovarSessao } from "../src/lib/sessao";
 
 function respostaJson(status: number, corpo: unknown): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -96,6 +96,41 @@ describe("renovarSessao", () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")));
       expect(await renovarSessao()).toBeNull();
       expect(lerSessao()).toEqual({ access_token: "a2", refresh_token: "r2", email: "pessoa@akeel.com.br" });
+      expect(ouvinte).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(EVENTO_SESSAO_ENCERRADA, ouvinte);
+    }
+  });
+});
+
+describe("encerrarSessao", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("encerrarSessao avisa o BFF, limpa a sessão e dispara o evento mesmo sem rede", async () => {
+    const ouvinte = vi.fn();
+    window.addEventListener(EVENTO_SESSAO_ENCERRADA, ouvinte);
+
+    try {
+      localStorage.setItem("ak_dash_sessao", JSON.stringify({ access_token: "a1", refresh_token: "r1", email: "pessoa@akeel.com.br" }));
+      const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(encerrarSessao()).resolves.toBeUndefined();
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const url = fetchMock.mock.calls[0][0] as string;
+      expect(url).toMatch(/\/auth\/sair$/);
+      const init = fetchMock.mock.calls[0][1] as RequestInit;
+      expect(init.method).toBe("POST");
+      expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+      expect(JSON.parse(init.body as string)).toEqual({ refresh_token: "r1" });
+      expect(lerSessao()).toBeNull();
       expect(ouvinte).toHaveBeenCalledTimes(1);
     } finally {
       window.removeEventListener(EVENTO_SESSAO_ENCERRADA, ouvinte);
