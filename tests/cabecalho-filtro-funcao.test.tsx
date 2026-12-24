@@ -3,7 +3,7 @@
 // do filtro de data — e só nas páginas que filtram por função (Time).
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/paginas/FunilLinkedin", () => ({ FunilLinkedin: () => <div>pagina-funil-linkedin</div> }));
 vi.mock("../src/paginas/FunilInstagram", () => ({ FunilInstagram: () => <div>pagina-funil-instagram</div> }));
@@ -22,15 +22,6 @@ vi.mock("../src/lib/api", async (orig) => ({
 vi.mock("../src/paginas/Geral", () => ({ Geral: () => <div>pagina-geral</div> }));
 vi.mock("../src/paginas/Time", () => ({ Time: () => <div>pagina-time</div> }));
 vi.mock("../src/paginas/Financeiro", () => ({ Financeiro: () => <div>pagina-financeiro</div> }));
-vi.mock("../src/lib/supabase", () => ({
-  supabase: {
-    auth: {
-      getSession: vi.fn(async () => ({ data: { session: { access_token: "t", user: { email: "a@x.com" } } } })),
-      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
-    },
-  },
-}));
-
 const { AuthProvider } = await import("../src/lib/auth");
 const App = (await import("../src/App")).default;
 
@@ -40,6 +31,10 @@ function BuscaAtual() {
 }
 
 async function montar(rota: string) {
+  localStorage.setItem(
+    "ak_dash_sessao",
+    JSON.stringify({ access_token: "t", refresh_token: "r", email: "a@x.com" }),
+  );
   render(
     <MemoryRouter initialEntries={[rota]}>
       <AuthProvider>
@@ -50,6 +45,10 @@ async function montar(rota: string) {
   );
   await screen.findByRole("group", { name: "Período" });
 }
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 afterEach(() => {
   cleanup();
