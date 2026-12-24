@@ -138,8 +138,9 @@ it("mostra tabela por LinkedIn, os mini-funis e o gráfico por conta no lugar do
     "19",
     "5,0%",
   ]);
-  const fotoJacob = within(tabela).getByRole("cell", { name: "Jacob" }).querySelector("img");
-  expect(fotoJacob?.getAttribute("src")).toContain("/fotos/jacob.png");
+  const fotoAlex = within(tabela).getByRole("cell", { name: "Alex" }).querySelector("img");
+  expect(fotoAlex?.getAttribute("src")).toContain("/fotos/alex.jpeg");
+  expect(within(tabela).getByRole("cell", { name: "Jacob" }).querySelector("img")).toBeNull();
   expect(within(tabela).getByRole("cell", { name: "Alex" }).closest("tr")?.getAttribute("aria-current")).toBe("true");
   expect(within(tabela).getByRole("cell", { name: "Jacob" }).closest("tr")?.getAttribute("aria-current")).toBeNull();
 

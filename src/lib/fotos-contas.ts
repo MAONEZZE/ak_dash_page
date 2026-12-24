@@ -3,13 +3,11 @@
  * A mesma pessoa pode ter apelido diferente por canal (Mariana no LinkedIn, Mary no Instagram).
  */
 const ARQUIVOS: Record<string, string> = {
-  jacob: "jacob.png",
-  jonathan: "jonathan.png",
-  alex: "alex.png",
+  jonathan: "jonathan.jpeg",
+  alex: "alex.jpeg",
   mariana: "mariana.jpeg",
   mary: "mariana.jpeg",
-  leticia: "leticia.jpeg",
-  jennifer: "jennifer.png",
+  jennifer: "jennifer.jpeg",
   akeel: "akeel.jpeg",
 };
 
