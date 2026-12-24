@@ -8,11 +8,35 @@ vi.mock("../src/paginas/Financeiro", () => ({ Financeiro: () => <div>pagina-fina
 
 const CHAVE_SESSAO = "ak_dash_sessao";
 
+const SESSAO_RENOVADA = { access_token: "token-renovado", refresh_token: "r2", email: "pessoa@akeel.com.br" };
+const CORPO_401 = { erro: { codigo: "nao_autenticado", mensagem: "token inválido" } };
+
 function gravarSessao() {
   localStorage.setItem(
     CHAVE_SESSAO,
     JSON.stringify({ access_token: "token-fake", refresh_token: "r", email: "pessoa@akeel.com.br" }),
   );
+}
+
+function respostaJson(corpo: unknown, status: number) {
+  return new Response(JSON.stringify(corpo), { status });
+}
+
+/** fetch que distingue por URL: `/auth/renovar` recebe a renovação; as demais consomem a fila de respostas da API. */
+function stubFetch(api: Array<() => Response>, renovacao: () => Response) {
+  const fila = [...api];
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url.endsWith("/auth/renovar")) return renovacao();
+    const proxima = fila.shift();
+    if (!proxima) throw new Error(`fetch inesperado: ${url}`);
+    return proxima();
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function chamadasDaApi(calls: unknown[][]) {
+  return calls.filter(([url]) => !String(url).endsWith("/auth/renovar"));
 }
 
 async function montarApp(comSessao: boolean, rotaInicial = "/geral") {
@@ -69,38 +93,34 @@ describe("guarda de rota e sessão", () => {
   // A TV fica ligada dias sem ninguém por perto e rebusca a cada 60s. Antes,
   // qualquer 401 disparava signOut() e a tela amanhecia no login. Estes dois
   // testes travam o comportamento novo.
-  it.skip("401 renova o token e repete a requisição, sem derrubar a sessão", async () => {
-    const supabaseMock = await montarApp(true, "/geral");
+  it("401 renova o token e repete a requisição, sem derrubar a sessão", async () => {
+    await montarApp(true, "/geral");
     await waitFor(() => expect(screen.getByText("pagina-geral")).toBeTruthy());
 
-    const fetchMock = vi
-      .spyOn(global, "fetch")
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ erro: { codigo: "nao_autenticado", mensagem: "token inválido" } }), { status: 401 }),
-      )
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: "1" }]), { status: 200 }));
+    const fetchMock = stubFetch(
+      [() => respostaJson(CORPO_401, 401), () => respostaJson([{ id: "1" }], 200)],
+      () => respostaJson(SESSAO_RENOVADA, 200),
+    );
 
     const { buscarPessoas } = await import("../src/lib/api");
     await expect(buscarPessoas()).resolves.toEqual([{ id: "1" }]);
 
-    expect(supabaseMock.auth.refreshSession).toHaveBeenCalledTimes(1);
-    expect(supabaseMock.auth.signOut).not.toHaveBeenCalled();
+    const chamadas = chamadasDaApi(fetchMock.mock.calls);
+    expect(chamadas).toHaveLength(2);
     // A repetição foi com o token novo, não com o que tomou 401.
-    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ headers: { Authorization: "Bearer token-renovado" } });
+    expect(chamadas[1]?.[1]).toMatchObject({ headers: { Authorization: "Bearer token-renovado" } });
+    expect(localStorage.getItem(CHAVE_SESSAO)).not.toBeNull();
     expect(screen.getByText("pagina-geral")).toBeTruthy();
-
-    fetchMock.mockRestore();
   });
 
-  it.skip("401 que persiste depois da renovação vira erro, não logout", async () => {
-    const supabaseMock = await montarApp(true, "/geral");
+  it("401 que persiste depois da renovação vira erro, não logout", async () => {
+    await montarApp(true, "/geral");
     await waitFor(() => expect(screen.getByText("pagina-geral")).toBeTruthy());
 
-    const fetchMock = vi
-      .spyOn(global, "fetch")
-      .mockResolvedValue(
-        new Response(JSON.stringify({ erro: { codigo: "nao_autenticado", mensagem: "token inválido" } }), { status: 401 }),
-      );
+    const fetchMock = stubFetch(
+      [() => respostaJson(CORPO_401, 401), () => respostaJson(CORPO_401, 401)],
+      () => respostaJson(SESSAO_RENOVADA, 200),
+    );
 
     const { buscarPessoas } = await import("../src/lib/api");
     await expect(buscarPessoas()).rejects.toThrow();
@@ -108,10 +128,9 @@ describe("guarda de rota e sessão", () => {
     // BFF recusando token recém-renovado é problema do BFF: a tela mostra erro
     // e tenta de novo em 60s. Derrubar a sessão aqui só trocaria o dashboard
     // por uma tela de login que, ao entrar, cairia no mesmo 401.
-    expect(supabaseMock.auth.signOut).not.toHaveBeenCalled();
+    expect(chamadasDaApi(fetchMock.mock.calls)).toHaveLength(2);
+    expect(localStorage.getItem(CHAVE_SESSAO)).not.toBeNull();
     expect(screen.getByText("pagina-geral")).toBeTruthy();
-
-    fetchMock.mockRestore();
   });
 
   it("sessão encerrada (refresh recusado) volta para o login", async () => {
