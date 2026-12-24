@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { supabase } from "./supabase";
+import { EVENTO_SESSAO_ENCERRADA, encerrarSessao, entrarComSenha, lerSessao } from "./sessao";
 
 interface Usuario {
   email: string;
@@ -14,45 +14,38 @@ interface AuthContextValor {
 
 const AuthContext = createContext<AuthContextValor | null>(null);
 
-function traduzirErro(mensagem: string): string {
-  if (/invalid/i.test(mensagem)) return "Email ou senha inválidos.";
-  return "Não foi possível entrar. Tente novamente.";
-}
-
 /**
- * Dono da sessão. O supabase-js é a única fonte da verdade — não há cópia do
- * access token em `localStorage` (havia, e era ela que envelhecia e derrubava a
- * TV; ver `obterToken` em `api.ts`), nem logout disparado por 401 do BFF.
+ * Dono da sessão do dashboard. A sessão própria mora no localStorage (ver
+ * `lib/sessao.ts`) e sobrevive a recarregamentos — a TV fica dias ligada sem
+ * ninguém por perto.
  *
- * A sessão só acaba de duas formas: o clique em "Sair", ou o supabase-js
- * emitindo `SIGNED_OUT` porque o refresh token foi revogado/perdido. Um 401 do
- * BFF não é uma delas — a TV fica ligada dias sem ninguém por perto, e um 401
- * passageiro não pode custar a sessão.
+ * A sessão só acaba de duas formas: o clique em "Sair", ou o 401 do
+ * `/auth/renovar` (o evento `ak_dash:sessao-encerrada` zera o usuário aqui). Um
+ * 401 comum do BFF não derruba a sessão — um 401 passageiro não pode custar a
+ * sessão da TV.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<Usuario | null>(null);
-  const [carregando, setCarregando] = useState(true);
+  const [usuario, setUsuario] = useState<Usuario | null>(() => {
+    const sessao = lerSessao();
+    return sessao ? { email: sessao.email } : null;
+  });
+  const [carregando] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUsuario(data.session?.user.email ? { email: data.session.user.email } : null);
-      setCarregando(false);
-    });
-
-    const { data: assinatura } = supabase.auth.onAuthStateChange((_evento, session) => {
-      setUsuario(session?.user.email ? { email: session.user.email } : null);
-    });
-
-    return () => assinatura.subscription.unsubscribe();
+    const encerrada = () => setUsuario(null);
+    window.addEventListener(EVENTO_SESSAO_ENCERRADA, encerrada);
+    return () => window.removeEventListener(EVENTO_SESSAO_ENCERRADA, encerrada);
   }, []);
 
   async function entrar(email: string, senha: string): Promise<{ erro: string | null }> {
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-    return { erro: error ? traduzirErro(error.message) : null };
+    const { erro } = await entrarComSenha(email, senha);
+    if (!erro) setUsuario({ email: lerSessao()?.email ?? email });
+    return { erro };
   }
 
   async function sair(): Promise<void> {
-    await supabase.auth.signOut();
+    await encerrarSessao();
+    setUsuario(null);
   }
 
   return <AuthContext.Provider value={{ usuario, carregando, entrar, sair }}>{children}</AuthContext.Provider>;

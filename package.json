@@ -13,7 +13,6 @@
     "cf:preview": "npm run build && wrangler versions upload"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.116.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.43.0",

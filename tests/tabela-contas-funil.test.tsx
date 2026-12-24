@@ -52,7 +52,7 @@ it("células de taxa ganham barrinha proporcional sem mudar o texto", () => {
     { chave: "aceitacao", rotulo: "% Aceitação", tipo: "taxa" },
   ];
   const linhas: LinhaFunil[] = [
-    { nome: "Jacob", valores: { enviadas: 381, aceitacao: 0.664 } },
+    { nome: "Jonathan", valores: { enviadas: 381, aceitacao: 0.664 } },
     { nome: "Alex", valores: { enviadas: 0, aceitacao: null } },
     { nome: "Mary", valores: { enviadas: 10, aceitacao: 1.3 } },
   ];
@@ -62,13 +62,13 @@ it("células de taxa ganham barrinha proporcional sem mudar o texto", () => {
 
   const tabela = screen.getByRole("table", { name: "Por LinkedIn" });
 
-  const jacob = within(tabela).getByRole("row", { name: /Jacob/ });
-  const tdsJacob = Array.from(jacob.querySelectorAll("td"));
-  expect(tdsJacob.map((td) => td.textContent)).toEqual(["Jacob", "381", "66,4%"]);
-  const barraJacob = tdsJacob[2].querySelector("[data-barra-taxa]") as HTMLElement | null;
-  expect(barraJacob).not.toBeNull();
-  expect((barraJacob!.firstElementChild as HTMLElement).style.width).toBe("66.4%");
-  expect(tdsJacob[1].querySelector("[data-barra-taxa]")).toBeNull();
+  const jonathan = within(tabela).getByRole("row", { name: /Jonathan/ });
+  const tdsJonathan = Array.from(jonathan.querySelectorAll("td"));
+  expect(tdsJonathan.map((td) => td.textContent)).toEqual(["Jonathan", "381", "66,4%"]);
+  const barraJonathan = tdsJonathan[2].querySelector("[data-barra-taxa]") as HTMLElement | null;
+  expect(barraJonathan).not.toBeNull();
+  expect((barraJonathan!.firstElementChild as HTMLElement).style.width).toBe("66.4%");
+  expect(tdsJonathan[1].querySelector("[data-barra-taxa]")).toBeNull();
 
   const alex = within(tabela).getByRole("row", { name: /Alex/ });
   expect(alex.querySelector("[data-barra-taxa]")).toBeNull();

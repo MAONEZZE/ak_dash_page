@@ -23,7 +23,7 @@ import type {
   RespostaPaginaSdr,
   RespostaPaginaSeller,
 } from "./tipos-api";
-import { supabase } from "./supabase";
+import { lerSessao, renovarSessao } from "./sessao";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 const USA_FIXTURES = import.meta.env.VITE_USE_FIXTURES === "true";
@@ -83,19 +83,12 @@ export class ApiError extends Error {
 }
 
 /**
- * Token pedido ao supabase-js na hora da requisição — nunca uma cópia guardada.
- *
- * Havia aqui um `localStorage.getItem("ak_dash_token")`, espelho que o
- * AuthProvider atualizava a cada `onAuthStateChange`. O espelho envelhecia: o
- * access token vence (1h por padrão) e o auto-refresh do supabase-js roda no
- * seu próprio relógio, então bastava a busca automática (a cada 60s, ver
- * `INTERVALO_AUTO_REFRESH_MS`) cair na janela entre o vencimento e o refresh
- * pra mandar um token vencido ao BFF. `getSession()` fecha essa janela: ele
- * renova o token antes de devolver quando já está vencido.
+ * Access token lido do localStorage (ver `sessao.ts`) a cada chamada. `enviar()`
+ * chama de novo a cada tentativa, então a repetição depois de uma renovação já
+ * leva o token novo. A renovação em si é single-flight em `renovarSessao()`.
  */
-async function obterToken(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+function obterToken(): string | null {
+  return lerSessao()?.access_token ?? null;
 }
 
 async function requisitar<T>(caminho: string, params?: Record<string, string | string[] | undefined>): Promise<T> {
@@ -112,7 +105,7 @@ async function requisitar<T>(caminho: string, params?: Record<string, string | s
   const url = `${BASE_URL}${caminho}${queryString ? `?${queryString}` : ""}`;
 
   async function enviar(): Promise<Response> {
-    const token = await obterToken();
+    const token = obterToken();
     try {
       return await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -132,14 +125,15 @@ async function requisitar<T>(caminho: string, params?: Record<string, string | s
   // vencido por segundos, BFF reiniciando, JWKS momentaneamente fora do ar —
   // matava uma sessão que continuava perfeitamente válida.
   //
-  // Agora tenta renovar UMA vez e repetir. Se o refresh trouxe sessão nova e o
-  // BFF ainda assim recusa, o problema é do BFF, não da sessão: vira erro na
-  // tela (a página tenta de novo em 60s) em vez de logout. Quem decide que a
-  // sessão acabou de verdade é o supabase-js, que emite `SIGNED_OUT` quando o
-  // refresh token é revogado — o AuthProvider escuta esse evento.
+  // Agora tenta renovar UMA vez (`renovarSessao`, single-flight: vários 401
+  // simultâneos disparam um só `/auth/renovar`) e repetir. Só o 401 do próprio
+  // `/auth/renovar` encerra a sessão: `sessao.ts` apaga o localStorage e emite
+  // `ak_dash:sessao-encerrada`. Se a renovação deu certo e a API ainda recusa o
+  // token novo, o problema é do BFF: vira erro na tela (a página tenta de novo
+  // em 60s), não logout.
   if (resposta.status === 401) {
-    const { data } = await supabase.auth.refreshSession();
-    if (data.session) resposta = await enviar();
+    const novo = await renovarSessao();
+    if (novo) resposta = await enviar();
   }
 
   if (!resposta.ok) {
